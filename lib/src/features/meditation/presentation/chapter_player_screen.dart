@@ -34,6 +34,7 @@ import 'widgets/settings_bottom_sheet.dart';
 import 'widgets/topic_tab_bar.dart';
 import 'widgets/emoji_feedback_dialog.dart';
 import 'about_selah_dialog.dart';
+import 'chip_semantics.dart';
 import '../../../core/feedback/feedback_service.dart';
 import '../../../core/karaoke/timestamp_loader.dart';
 import '../../../core/remote_config/remote_config_service.dart';
@@ -1264,17 +1265,21 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                                     : const Color(0xFFFBBF24),
                               ),
                             ),
-                            child: Text(
-                              playerState.audioMode.label,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: playerState.audioMode.isNarrator
-                                    ? Colors.white
-                                    : const Color(0xFFFBBF24),
+                            child: Semantics(
+                              label: playerState.audioMode.semanticsLabel,
+                              excludeSemantics: true,
+                              child: Text(
+                                playerState.audioMode.label,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: playerState.audioMode.isNarrator
+                                      ? Colors.white
+                                      : const Color(0xFFFBBF24),
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
                               ),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
                             ),
                           ),
                         ),
@@ -1964,64 +1969,70 @@ class _PresetChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF6366F1) : const Color(0xFF1E1B4B),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isSelected
-                  ? const Color(0xFF818CF8)
-                  : const Color(0xFF3730A3).withValues(alpha: 0.8),
-              width: isSelected ? 1.5 : 1.0,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: 14,
-                  color: isSelected ? Colors.white : const Color(0xFFFBBF24),
-                ),
-                const SizedBox(width: 6),
-              ] else if (isBookmarked) ...[
-                const Icon(
-                  Icons.bookmark_rounded,
-                  size: 14,
-                  color: Color(0xFFFBBF24),
-                ),
-                const SizedBox(width: 6),
-              ] else if (isSelected) ...[
-                const Icon(
-                  Icons.check_rounded,
-                  size: 14,
-                  color: Colors.white,
-                ),
-                const SizedBox(width: 4),
-              ],
-              Text(
-                label,
-                softWrap: false,
-                overflow: TextOverflow.visible,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : const Color(0xFFF8FAFC),
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                  fontSize: 12,
-                  letterSpacing: 0.2,
-                ),
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: spokenChipLabel(label),
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: isSelected ? const Color(0xFF6366F1) : const Color(0xFF1E1B4B),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isSelected
+                    ? const Color(0xFF818CF8)
+                    : const Color(0xFF3730A3).withValues(alpha: 0.8),
+                width: isSelected ? 1.5 : 1.0,
               ),
-            ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(
+                    icon,
+                    size: 14,
+                    color: isSelected ? Colors.white : const Color(0xFFFBBF24),
+                  ),
+                  const SizedBox(width: 6),
+                ] else if (isBookmarked) ...[
+                  const Icon(
+                    Icons.bookmark_rounded,
+                    size: 14,
+                    color: Color(0xFFFBBF24),
+                  ),
+                  const SizedBox(width: 6),
+                ] else if (isSelected) ...[
+                  const Icon(
+                    Icons.check_rounded,
+                    size: 14,
+                    color: Colors.white,
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                Text(
+                  label,
+                  softWrap: false,
+                  overflow: TextOverflow.visible,
+                  style: TextStyle(
+                    color: isSelected ? Colors.white : const Color(0xFFF8FAFC),
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                    fontSize: 12,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
