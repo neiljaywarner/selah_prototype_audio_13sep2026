@@ -1,22 +1,22 @@
-# Selah Scripture Audio Meditation 🕊️
+# Selah Scripture Audio Meditation
 
-**Selah** is a modern, contemplative Scripture audio meditation application built with **Flutter**, **Riverpod 3.0**, and **API.Bible**.
+**Selah** is a calm, looping Scripture audio meditation app. This repository is an **early beta**: a small web listen link for friends, small groups, and other early listeners.
 
----
+Live early beta: [https://selahword.web.app](https://selahword.web.app)
 
-## 🌟 Key Features in Release v0.2.0
+## What works today
 
-- **Feature-First Modular Architecture**: Organized under `lib/src/` with domain, application, presentation, and core layers following CodeWithAndrea's guidelines.
-- **Smart Audio Routing Engine**:
-  - **Berean Standard Bible (BSB)**: Human narrator audio across all 66 Old & New Testament books (`aadc8a2f4bdb467b-01`).
-  - **World English Bible (WEB)**: Human drama narrator audio across all 27 New Testament books (`105a06b6146d11e7-01`).
-  - **WEB Old Testament**: Automatic fallback to peaceful Text-to-Speech (TTS) (API.Bible does not offer WEB OT audio streams).
-  - **Single Verse Queries**: Interactive word-by-word TTS with real-time karaoke highlighting.
-- **Canonical Bible Validation (`BibleCanon`)**: Validates 66 canonical books (39 OT, 27 NT) and exact chapter boundaries.
-- **Interactive Chapter Picker Modal**: Filter and jump to any canonical book and valid chapter.
-- **Curated Topic Tabs**: Dedicated meditation categories (**Hope**, **Faith**, **Peace**, **Comfort**, **Strength**) with quick-launch chapter chips.
-- **Multi-Provider Analytics**: Asynchronous event dispatch via `unawaited(...)` supporting Aptabase (`aptabase_flutter`), Firebase Analytics, and PostHog.
-- **Community Feedback & Roadmap**: Feature voting board and direct user feedback submission.
+- **ESV human narration** by David Cochran Heath
+- **Pick a passage** from the curated chips or by searching a reference
+- **Pause and repeat** a passage while you sit with it
+- **My Passages** to keep the readings you return to
+- **Share** a passage link with someone else
+
+Playback waits for you. Narrator audio is the default, and text-to-speech never starts on its own.
+
+This is early-beta software. Expect rough edges, incomplete coverage, and changes as listening feedback comes in.
+
+Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), copyright © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. ESV audio is narrated by David Cochran Heath.
 
 ---
 
@@ -26,7 +26,7 @@ Selah requires API keys injected at compile-time via `--dart-define`:
 
 - `API_BIBLE_KEY`: API.Bible access key for fetching REST audio streams and text passages.
 - `APTABASE_KEY`: App analytics key for Aptabase telemetry.
-- `ESV_API_KEY`: Crossway ESV API token for single-verse and verse-range lookup. Chapter audio stays on API.Bible. Export it from `~/.zshrc` or a GitHub Actions secret named `ESV_API_KEY`. Never commit the value.
+- `ESV_API_KEY`: Crossway ESV API token for passage text and David Cochran Heath narrator audio. Export it from `~/.zshrc` or a GitHub Actions secret named `ESV_API_KEY`. Never commit the value.
 
 Crossway's free tier allows 5,000 queries/day, 1,000/hour, and 60/minute, with at most 500 verses per request. A range such as `1 Cor 13:4-7` is one request per verse. Ranges longer than 60 verses are not split, so a pasted chapter cannot spend the whole minute budget.
 
@@ -158,6 +158,5 @@ Custom AI developer workflows and skills located in `.agents/skills/`:
 ---
 
 ## 📄 License & Credits
-- **Audio & Scripture**: [API.Bible](https://api.bible) (BSB & WEB translations).
-- **Text-to-Speech**: `flutter_tts` engine with custom peaceful pacing.
-- **Architecture**: CodeWithAndrea Feature-First Riverpod 3.0 layout.
+- **ESV Scripture and audio**: Crossway. Narration by David Cochran Heath. Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), copyright © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.
+- **Architecture**: Flutter and Riverpod.

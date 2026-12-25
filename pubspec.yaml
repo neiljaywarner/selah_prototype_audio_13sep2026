@@ -1,5 +1,5 @@
 name: selah_prototype_audio_13sep2026
-description: "A new Flutter project."
+description: "Calm, looping Scripture audio meditation. Early beta."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
