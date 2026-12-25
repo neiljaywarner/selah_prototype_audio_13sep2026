@@ -53,6 +53,7 @@ app.*.map.json
 .patrol.env
 
 # Security & Credentials
+dart_defines.local.json
 *.env
 *.env.*
 *.jks

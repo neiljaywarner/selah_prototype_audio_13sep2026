@@ -28,6 +28,8 @@ Selah requires API keys injected at compile-time via `--dart-define`:
 - `APTABASE_KEY`: App analytics key for Aptabase telemetry.
 - `ESV_API_KEY`: Crossway ESV API token for passage text and David Cochran Heath narrator audio. Export it from `~/.zshrc` or a GitHub Actions secret named `ESV_API_KEY`. Never commit the value.
 
+Copy `dart_defines.example.json` to `dart_defines.local.json` and fill in local values. `dart_defines.local.json` is gitignored. Placeholder names in the example file are not real keys.
+
 Crossway's free tier allows 5,000 queries/day, 1,000/hour, and 60/minute, with at most 500 verses per request. A range such as `1 Cor 13:4-7` is one request per verse. Ranges longer than 60 verses are not split, so a pasted chapter cannot spend the whole minute budget.
 
 ---
