@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 *Drafted locally with Ollama (`qwen2.5-coder:7b`) and lightly edited for accuracy.*
 
 ### Added
+- **Focus Mode MVP (#190, #287)**: Persisted **Meditate-first** (default) and **Memorize-first** settings for Mike Meditator and Mary Memorizer, covering audio loop defaults and silent verse-recall controls. TTS never auto-starts.
 - **Cleaner screen-reader labels (#275, PR #284)**: Narrator badge announces `"Human Narrator"` without emojis and curated range chips speak natural `"to"` phrasing (`"1 Cor 13:4 to 7"`).
 - **YouVersion verse-art groundwork (#282, PR #286)**: Proxy-ready client (`toYvpPassageId` chapter->`.1` guard) and calm gradient fallback `VerseArtBackground` for **Memorize** and **Share** cards until `YVP_APP_KEY` is added (`neiljaywarner/selah#50`).
 - **Secret scanning guard (#270, PR #285)**: Pure-Dart `tool/secret_scan.dart` verifying zero leaked PATs or secret `dart-define` defaults in `lib/`, `web/`, and `build/web/`.
