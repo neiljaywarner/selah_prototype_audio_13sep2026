@@ -39,7 +39,7 @@ Non-audio:
 ## Memorize-first (Mary Memorizer)
 
 Audio:
-- Loop-friendly defaults: **continuous ∞ loop** and **0s** gap so the verse repeats for practice.
+- Loop-friendly defaults: **continuous ∞ loop** and **0s** gap so the selected passage repeats for practice.
 - Narrator audio is still preferred.
 - **TTS never starts on its own.** Unexpected speech is treated as a bug.
 

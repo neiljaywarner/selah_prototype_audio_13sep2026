@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/logging/app_logger.dart';
 import '../../../core/preferences/user_preferences.dart';
 import '../domain/focus_mode.dart';
 import 'chapter_player_notifier.dart';
@@ -11,9 +12,24 @@ class FocusModeNotifier extends Notifier<FocusMode> {
   }
 
   Future<void> setMode(FocusMode mode) async {
+    final previous = state;
     state = mode;
-    await ref.read(userPreferencesProvider).setFocusMode(mode);
     _applyAudioDefaults(mode);
+    try {
+      final saved = await ref.read(userPreferencesProvider).saveFocusMode(mode);
+      if (!saved) {
+        state = previous;
+        _applyAudioDefaults(previous);
+      }
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Focus Mode could not be saved',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      state = previous;
+      _applyAudioDefaults(previous);
+    }
   }
 
   /// Loop-friendly memorize defaults, or the calm meditation cadence.

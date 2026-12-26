@@ -7,6 +7,7 @@ String maskScriptureForMemorize(String text, MemorizeRevealLevel level) {
 
   final buffer = StringBuffer();
   final word = StringBuffer();
+  final chars = text.runes.map(String.fromCharCode).toList();
 
   void flushWord() {
     if (word.isEmpty) return;
@@ -14,14 +15,19 @@ String maskScriptureForMemorize(String text, MemorizeRevealLevel level) {
     word.clear();
   }
 
-  for (final rune in text.runes) {
-    final char = String.fromCharCode(rune);
+  for (var i = 0; i < chars.length; i++) {
+    final char = chars[i];
     if (_isWordChar(char)) {
       word.write(char);
-    } else {
-      flushWord();
-      buffer.write(char);
+      continue;
     }
+    final nextIsWord = i + 1 < chars.length && _isWordChar(chars[i + 1]);
+    if (_isApostrophe(char) && word.isNotEmpty && nextIsWord) {
+      word.write(char);
+      continue;
+    }
+    flushWord();
+    buffer.write(char);
   }
   flushWord();
   return buffer.toString();
@@ -35,14 +41,44 @@ bool _isWordChar(String char) {
   return isUpper || isLower || isDigit;
 }
 
+bool _isApostrophe(String char) => char == "'" || char == '’';
+
 String _maskWord(String word, MemorizeRevealLevel level) {
   if (word.isEmpty) return word;
   switch (level) {
     case MemorizeRevealLevel.full:
       return word;
     case MemorizeRevealLevel.firstLetters:
-      return '${word[0]}${'_' * (word.length - 1)}';
+      return _maskKeepingFirstLetter(word);
     case MemorizeRevealLevel.hidden:
-      return '_' * word.length;
+      return _maskAllLetters(word);
   }
+}
+
+String _maskKeepingFirstLetter(String word) {
+  final buffer = StringBuffer();
+  var seenLetter = false;
+  for (final rune in word.runes) {
+    final char = String.fromCharCode(rune);
+    if (_isApostrophe(char)) {
+      buffer.write(char);
+      continue;
+    }
+    if (!seenLetter) {
+      buffer.write(char);
+      seenLetter = true;
+    } else {
+      buffer.write('_');
+    }
+  }
+  return buffer.toString();
+}
+
+String _maskAllLetters(String word) {
+  final buffer = StringBuffer();
+  for (final rune in word.runes) {
+    final char = String.fromCharCode(rune);
+    buffer.write(_isApostrophe(char) ? char : '_');
+  }
+  return buffer.toString();
 }

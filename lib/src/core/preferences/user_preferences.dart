@@ -21,12 +21,17 @@ class UserPreferences {
   UserPreferences([
     this._prefs,
     Future<bool> Function(String key, List<String> values)? writeList,
-  ]) : _writeList = writeList;
+    Future<bool> Function(String key, String value)? writeString,
+  ]) : _writeList = writeList,
+       _writeString = writeString;
 
   final SharedPreferences? _prefs;
 
   /// Test seam for a platform write that returns false after the cache updates.
   final Future<bool> Function(String key, List<String> values)? _writeList;
+
+  /// Test seam for a string write that returns false or throws.
+  final Future<bool> Function(String key, String value)? _writeString;
 
   static const lastTranslationKey = 'selah.last_translation';
   static const savedChaptersKey = 'selah.saved_chapters';
@@ -55,8 +60,18 @@ class UserPreferences {
     );
   }
 
-  Future<void> setFocusMode(FocusMode mode) async =>
-      _prefs?.setString(focusModeKey, mode.name);
+  Future<bool> saveFocusMode(FocusMode mode) async {
+    final prefs = _prefs;
+    if (prefs == null) return false;
+    final writeString = _writeString;
+    final wrote = writeString != null
+        ? await writeString(focusModeKey, mode.name)
+        : await prefs.setString(focusModeKey, mode.name);
+    if (!wrote) {
+      await prefs.reload();
+    }
+    return wrote;
+  }
 
   /// LIFO queue of manually added/saved chapters
   List<String> get savedChapters =>

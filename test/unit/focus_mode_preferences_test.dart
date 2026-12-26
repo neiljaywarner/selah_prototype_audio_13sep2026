@@ -24,7 +24,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final store = UserPreferences(prefs);
 
-    await store.setFocusMode(FocusMode.memorizeFirst);
+    expect(await store.saveFocusMode(FocusMode.memorizeFirst), isTrue);
 
     final reloaded = UserPreferences(await SharedPreferences.getInstance());
     expect(reloaded.focusMode, FocusMode.memorizeFirst);
@@ -84,5 +84,16 @@ void main() {
   test('Meditate-first audio defaults keep the calm 3x loop and 4s gap', () {
     expect(FocusMode.meditateFirst.defaultRepetitions, 3);
     expect(FocusMode.meditateFirst.defaultPauseGapSeconds, 4);
+  });
+
+  test('saveFocusMode returns false and reloads when the write fails', () async {
+    SharedPreferences.setMockInitialValues({
+      UserPreferences.focusModeKey: FocusMode.meditateFirst.name,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final store = UserPreferences(prefs, null, (_, _) async => false);
+
+    expect(await store.saveFocusMode(FocusMode.memorizeFirst), isFalse);
+    expect(store.focusMode, FocusMode.meditateFirst);
   });
 }

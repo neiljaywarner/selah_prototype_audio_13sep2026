@@ -27,4 +27,29 @@ void main() {
       expect(maskScriptureForMemorize('', level), '');
     }
   });
+
+  test('first-letter cues keep internal straight apostrophes inside the word', () {
+    expect(
+      maskScriptureForMemorize("don't God's", MemorizeRevealLevel.firstLetters),
+      "d__'_ G__'_",
+    );
+  });
+
+  test('first-letter cues keep internal curly apostrophes inside the word', () {
+    expect(
+      maskScriptureForMemorize('Lord’s', MemorizeRevealLevel.firstLetters),
+      'L___’_',
+    );
+  });
+
+  test('leading and trailing quotes stay outside the first-letter cue', () {
+    expect(
+      maskScriptureForMemorize("'Love'", MemorizeRevealLevel.firstLetters),
+      "'L___'",
+    );
+    expect(
+      maskScriptureForMemorize('‘peace’', MemorizeRevealLevel.firstLetters),
+      '‘p____’',
+    );
+  });
 }

@@ -33,8 +33,9 @@ class _MemorizePracticePanelState extends State<MemorizePracticePanel> {
     final lineHeight = fontSize * lineHeightFactor;
     final visibleLines = compact ? 2 : 6;
 
-    return Column(
+    final panel = Column(
       key: const Key('memorize_practice_panel'),
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
@@ -106,6 +107,13 @@ class _MemorizePracticePanelState extends State<MemorizePracticePanel> {
           ),
         ),
       ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (!constraints.hasBoundedHeight) return panel;
+        return SingleChildScrollView(child: panel);
+      },
     );
   }
 }

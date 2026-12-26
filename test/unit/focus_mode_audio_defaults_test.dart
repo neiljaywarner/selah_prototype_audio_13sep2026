@@ -84,4 +84,57 @@ void main() {
       expect(ttsSpeakCalls, isEmpty);
     },
   );
+
+  test(
+    'failed Focus Mode save restores the previous mode and audio defaults',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final store = UserPreferences(prefs, null, (_, _) async => false);
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          userPreferencesProvider.overrideWithValue(store),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container
+          .read(focusModeProvider.notifier)
+          .setMode(FocusMode.memorizeFirst);
+
+      expect(container.read(focusModeProvider), FocusMode.meditateFirst);
+      expect(container.read(chapterPlayerProvider).repetitions, 3);
+      expect(container.read(chapterPlayerProvider).pauseGapSeconds, 4);
+      expect(store.focusMode, FocusMode.meditateFirst);
+    },
+  );
+
+  test(
+    'thrown Focus Mode save restores defaults without surfacing an error',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final store = UserPreferences(
+        prefs,
+        null,
+        (_, _) async => throw StateError('disk full'),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          userPreferencesProvider.overrideWithValue(store),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container
+          .read(focusModeProvider.notifier)
+          .setMode(FocusMode.memorizeFirst);
+
+      expect(container.read(focusModeProvider), FocusMode.meditateFirst);
+      expect(container.read(chapterPlayerProvider).repetitions, 3);
+      expect(container.read(chapterPlayerProvider).pauseGapSeconds, 4);
+    },
+  );
 }
