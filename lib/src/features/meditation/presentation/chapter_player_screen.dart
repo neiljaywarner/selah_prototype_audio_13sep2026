@@ -825,7 +825,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    'Scripture Audio Meditation v0.4.1',
+                    'Scripture Audio Meditation v0.5.0',
                     style: TextStyle(fontSize: 10, color: Colors.indigo.shade200),
                     overflow: TextOverflow.ellipsis,
                   ),
