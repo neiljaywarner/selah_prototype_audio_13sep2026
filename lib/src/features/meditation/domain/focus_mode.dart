@@ -25,3 +25,6 @@ extension FocusModeX on FocusMode {
   /// Memorize-first drops the silent gap so recall stays close to the audio.
   int get defaultPauseGapSeconds => isMemorizeFirst ? 0 : 4;
 }
+
+/// Gap values offered as Meditation Settings chips. Keep defaults inside this list.
+const List<int> kSelectablePauseGapSeconds = [0, 3, 4, 5, 10];
