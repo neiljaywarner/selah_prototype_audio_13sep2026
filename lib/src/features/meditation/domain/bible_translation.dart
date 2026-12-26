@@ -18,7 +18,7 @@ enum BibleTranslation {
     copyright:
         'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), '
         'copyright © 2001 by Crossway, a publishing ministry of Good News Publishers. '
-        'Used by permission. All rights reserved.',
+        'Used by permission. All rights reserved. https://www.esv.org',
   ),
   bsb(
     code: 'BSB',
@@ -29,8 +29,7 @@ enum BibleTranslation {
     hasOtNarrator: true,
     hasNtNarrator: true,
     isLicensed: false,
-    copyright:
-        'Berean Standard Bible (BSB) text and audio (narrated by Barry Hays) are dedicated to the public domain.',
+    copyright: 'Berean Standard Bible (BSB) text and audio (narrated by Barry Hays) are dedicated to the public domain.',
   ),
   web(
     code: 'WEB',
@@ -90,45 +89,44 @@ enum BibleTranslation {
 
   /// Human-readable coverage summary for settings UI.
   String get coverageLabel => switch ((hasOtNarrator, hasNtNarrator)) {
-        (true, true) => 'OT + NT narrator',
-        (false, true) => 'NT narrator · OT TTS',
-        (true, false) => 'OT narrator · NT TTS',
-        (false, false) => 'TTS only',
-      };
+    (true, true) => 'OT + NT narrator',
+    (false, true) => 'NT narrator · OT TTS',
+    (true, false) => 'OT narrator · NT TTS',
+    (false, false) => 'TTS only',
+  };
 
   /// Short attribution line for player card and lockscreen displays.
   String get shortAttribution => switch (this) {
-        BibleTranslation.esv => 'ESV® © Crossway · Audio ℗ Crossway / David Cochran Heath',
-        BibleTranslation.bsb => 'Public Domain · Narrator: Barry Hays',
-        BibleTranslation.web => 'Public Domain · Audio ℗ 2013 Hosanna',
-        BibleTranslation.niv => 'NIV® © Biblica, Inc.® · Audio ℗ 2011 Max McLean',
-      };
+    BibleTranslation.esv =>
+      'ESV® © Crossway · Audio ℗ Crossway / David Cochran Heath',
+    BibleTranslation.bsb => 'Public Domain · Narrator: Barry Hays',
+    BibleTranslation.web => 'Public Domain · Audio ℗ 2013 Hosanna',
+    BibleTranslation.niv => 'NIV® © Biblica, Inc.® · Audio ℗ 2011 Max McLean',
+  };
 
   /// Licensing badge label.
   String get badgeLabel => isLicensed ? 'Licensed Stream' : 'Public Domain';
 
   /// Human narrator credit string.
   String get narratorCredit => switch (this) {
-        BibleTranslation.esv => 'David Cochran Heath (Hear the Word / Crossway)',
-        BibleTranslation.bsb => 'Barry Hays',
-        BibleTranslation.web => 'Hosanna / Faith Comes By Hearing',
-        BibleTranslation.niv => 'Max McLean (The Listener’s Bible®)',
-      };
+    BibleTranslation.esv => 'David Cochran Heath (Hear the Word / Crossway)',
+    BibleTranslation.bsb => 'Barry Hays',
+    BibleTranslation.web => 'Hosanna / Faith Comes By Hearing',
+    BibleTranslation.niv => 'Max McLean (The Listener’s Bible®)',
+  };
 
   /// Detailed audio streaming terms and offline caching boundary notice.
   String get audioLicensingTerms => switch (this) {
-        BibleTranslation.esv =>
-          'ESV passage text and audio are streamed from Crossway’s API for noncommercial use. '
+    BibleTranslation.esv =>
+      'ESV passage text and audio are streamed from Crossway’s API for noncommercial use. '
           'Do not cache more than 500 consecutive verses locally.',
-        BibleTranslation.bsb =>
-          'Berean Standard Bible audio is dedicated to the public domain and may be cached offline freely.',
-        BibleTranslation.web =>
-          'World English Bible text is public domain. NT drama audio ℗ 2013 Hosanna is provided for streaming.',
-        BibleTranslation.niv =>
-          'Proprietary audio stream (Biblica / Zondervan / Fellowship for the Performing Arts). '
+    BibleTranslation.bsb => 'Berean Standard Bible audio is dedicated to the public domain and may be cached offline freely.',
+    BibleTranslation.web => 'World English Bible text is public domain. NT drama audio ℗ 2013 Hosanna is provided for streaming.',
+    BibleTranslation.niv =>
+      'Proprietary audio stream (Biblica / Zondervan / Fellowship for the Performing Arts). '
           'Streaming on-demand only under API.Bible terms. Permanent offline audio caching is prohibited. '
           'WhisperX timestamp alignment JSONs and text metadata are cached locally.',
-      };
+  };
 
   /// Lenient lookup (case-insensitive); unknown/null codes fall back to BSB.
   static BibleTranslation fromCode(String? code) {
