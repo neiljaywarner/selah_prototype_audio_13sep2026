@@ -1,22 +1,25 @@
-# Selah Scripture Audio Meditation 🕊️
+# Selah
 
-**Selah** is a modern, contemplative Scripture audio meditation application built with **Flutter**, **Riverpod 3.0**, and **API.Bible**.
+Selah is an early-beta app for listening to Scripture with intentional silent pauses between repeats for meditation.
 
----
+## Try it
 
-## 🌟 Key Features in Release v0.2.0
+[https://selahword.web.app](https://selahword.web.app)
 
-- **Feature-First Modular Architecture**: Organized under `lib/src/` with domain, application, presentation, and core layers following CodeWithAndrea's guidelines.
-- **Smart Audio Routing Engine**:
-  - **Berean Standard Bible (BSB)**: Human narrator audio across all 66 Old & New Testament books (`aadc8a2f4bdb467b-01`).
-  - **World English Bible (WEB)**: Human drama narrator audio across all 27 New Testament books (`105a06b6146d11e7-01`).
-  - **WEB Old Testament**: Automatic fallback to peaceful Text-to-Speech (TTS) (API.Bible does not offer WEB OT audio streams).
-  - **Single Verse Queries**: Interactive word-by-word TTS with real-time karaoke highlighting.
-- **Canonical Bible Validation (`BibleCanon`)**: Validates 66 canonical books (39 OT, 27 NT) and exact chapter boundaries.
-- **Interactive Chapter Picker Modal**: Filter and jump to any canonical book and valid chapter.
-- **Curated Topic Tabs**: Dedicated meditation categories (**Hope**, **Faith**, **Peace**, **Comfort**, **Strength**) with quick-launch chapter chips.
-- **Multi-Provider Analytics**: Asynchronous event dispatch via `unawaited(...)` supporting Aptabase (`aptabase_flutter`), Firebase Analytics, and PostHog.
-- **Community Feedback & Roadmap**: Feature voting board and direct user feedback submission.
+## What works today
+
+- **ESV human narration** by David Cochran Heath (single verses and verse ranges).
+- **Pause and repeat** with a gentle silence gap for quiet reflection.
+- **My Passages** local bookmarks preserving exact verse ranges.
+- **Reference-only sharing** so a friend can open the same passage without an account.
+
+## Early beta
+
+This is an early beta. Expect occasional bugs or rough edges. Feedback is welcome via the in-app feedback button. A modular v1.0 rebuild (published as Forgejo packages + embeddable meditation view) is underway at [https://github.com/neiljaywarner/selah](https://github.com/neiljaywarner/selah).
+
+## Licensing
+
+Scripture quotations and audio are from the ESV® Bible (The Holy Bible, English Standard Version®), copyright © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. Usage is governed by the ESV API terms at [https://www.esv.org](https://www.esv.org).
 
 ---
 
