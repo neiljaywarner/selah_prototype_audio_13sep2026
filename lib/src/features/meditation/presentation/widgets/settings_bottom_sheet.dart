@@ -8,6 +8,7 @@ import '../../../../core/remote_config/remote_config_service.dart';
 import '../../application/chapter_player_notifier.dart';
 import '../../domain/bible_translation.dart';
 import 'emoji_feedback_dialog.dart';
+import 'focus_mode_switcher.dart';
 
 class SettingsBottomSheet extends ConsumerWidget {
   const SettingsBottomSheet({super.key});
@@ -51,6 +52,12 @@ class SettingsBottomSheet extends ConsumerWidget {
           ),
           const Divider(color: Colors.white12),
           const SizedBox(height: 12),
+
+          const FocusModeSwitcher(
+            meditateKey: Key('settings_focus_mode_meditate'),
+            memorizeKey: Key('settings_focus_mode_memorize'),
+          ),
+          const SizedBox(height: 16),
 
           Text(
             policy.useEsvForPassages ? 'PASSAGE TEXT (ESV)' : 'BIBLE TRANSLATION',

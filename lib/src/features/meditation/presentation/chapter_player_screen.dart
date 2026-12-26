@@ -15,10 +15,12 @@ import '../../../core/picker/bible_reference_parser.dart';
 import '../../../core/preferences/saved_passage.dart';
 import '../../../core/preferences/user_preferences.dart';
 import '../application/chapter_player_notifier.dart';
+import '../application/focus_mode_notifier.dart';
 import '../application/passage_share_launcher.dart';
 import '../domain/audio_mode.dart';
 import '../domain/bible_translation.dart';
 import '../domain/chapter_info.dart';
+import '../domain/focus_mode.dart';
 import '../domain/passage_excerpt.dart';
 import '../domain/passage_share.dart';
 import '../domain/passage_share_message.dart';
@@ -26,7 +28,9 @@ import '../domain/scripture_topic.dart';
 import 'platform_share_link_host.dart';
 import 'widgets/chapter_picker_dialog.dart';
 import 'widgets/feature_voting_sheet.dart';
+import 'widgets/focus_mode_switcher.dart';
 import 'widgets/licensing_attribution_sheet.dart';
+import 'widgets/memorize_practice_panel.dart';
 import 'widgets/my_passages_sheet.dart';
 import 'widgets/offline_indicator.dart';
 import 'widgets/passage_timing_feedback_bar.dart';
@@ -793,6 +797,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
     final showWip = ref.watch(workInProgressFeaturesProvider);
     final isFeatureVotingEnabled = remoteConfig.featureVotingEnabled || showWip;
     final policy = ref.watch(esvPassagePolicyProvider);
+    final focusMode = ref.watch(focusModeProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -1080,6 +1085,8 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 8),
+              const FocusModeSwitcher(compact: true),
               const SizedBox(height: 8),
 
               /* Featured Presets (or Topic Tabs if enabled) - Single-row horizontal scroll */
@@ -1477,12 +1484,18 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                     // Scripture Text View with optional Karaoke Highlighting
                     Container(
                       padding: const EdgeInsets.all(16),
-                      constraints: const BoxConstraints(maxHeight: 150),
+                      constraints: BoxConstraints(
+                        maxHeight: focusMode.isMemorizeFirst ? 280 : 150,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFF0F0E26).withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: _KaraokeTextDisplay(playerState: playerState),
+                      child: focusMode.isMemorizeFirst
+                          ? MemorizePracticePanel(
+                              scriptureText: playerState.currentChapter.textContent,
+                            )
+                          : _KaraokeTextDisplay(playerState: playerState),
                     ),
                     const SizedBox(height: 10),
 

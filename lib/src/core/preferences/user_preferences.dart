@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/meditation/domain/focus_mode.dart';
 import '../cache/offline_scripture_cache.dart';
 import 'saved_passage.dart';
 
@@ -32,6 +33,7 @@ class UserPreferences {
   static const myPassagesKey = 'selah.my_passages';
   static const recentPassagesKey = 'selah.recent_passages';
   static const lastPlayedQueryKey = 'selah.last_played_query';
+  static const focusModeKey = 'selah.focus_mode';
 
   /// Durable bookmarks. Saving past this cap is refused; nothing is dropped.
   static const myPassagesCap = 40;
@@ -43,6 +45,18 @@ class UserPreferences {
 
   Future<void> setLastTranslationCode(String code) async =>
       _prefs?.setString(lastTranslationKey, code);
+
+  /// Defaults to Meditate-first so existing calm flows stay unchanged.
+  FocusMode get focusMode {
+    final raw = _prefs?.getString(focusModeKey);
+    return FocusMode.values.firstWhere(
+      (mode) => mode.name == raw,
+      orElse: () => FocusMode.meditateFirst,
+    );
+  }
+
+  Future<void> setFocusMode(FocusMode mode) async =>
+      _prefs?.setString(focusModeKey, mode.name);
 
   /// LIFO queue of manually added/saved chapters
   List<String> get savedChapters =>
