@@ -110,7 +110,15 @@ void main() {
       expect(PassageShareLink.tryParse('1 Cor 13:7-4'), isNull);
       expect(PassageShareLink.tryParse('1 Cor 13:0-2'), isNull);
       expect(PassageShareLink.tryParse(''), isNull);
+      expect(PassageShareLink.tryParse('   '), isNull);
+      expect(PassageShareLink.tryParse('John 99'), isNull);
       expect(PassageShareLink.tryParse('https://example.com/listen'), isNull);
+      expect(PassageShareLink.tryPayload(reference: ''), isNull);
+      expect(PassageShareLink.tryPayload(reference: '1 Cor 13:7-4'), isNull);
+      expect(
+        () => PassageShareLink.buildUrl(''),
+        throwsArgumentError,
+      );
 
       final message = PassageShareLink.friendlyError(
         'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=NotABook+99:1',

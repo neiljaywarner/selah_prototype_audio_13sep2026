@@ -44,6 +44,8 @@ class SettingsBottomSheet extends ConsumerWidget {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               IconButton(
+                key: const Key('close_settings_button'),
+                tooltip: 'Close settings',
                 icon: const Icon(Icons.close, size: 20),
                 onPressed: () => Navigator.of(context).pop(),
               ),

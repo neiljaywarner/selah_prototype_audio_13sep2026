@@ -849,6 +849,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
             onPressed: () => AboutSelahDialog.show(context),
           ),
           IconButton(
+            key: const Key('open_settings_button'),
             icon: const Icon(Icons.settings_outlined, color: Colors.white70),
             tooltip: 'Settings',
             onPressed: _openSettingsModal,
@@ -977,7 +978,12 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: TextField(
+                    child: Semantics(
+                      identifier: 'passage_search_field',
+                      textField: true,
+                      label: 'Search Book and Chapter',
+                      hint: 'Type a book, chapter, or verse range',
+                      child: TextField(
                       controller: _searchController,
                       style: const TextStyle(fontSize: 14),
                       onSubmitted: _handleSearchSubmit,
@@ -993,9 +999,16 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                         ),
                       ),
                     ),
+                    ),
                   ),
                   const SizedBox(width: 8),
-                  ElevatedButton(
+                  Semantics(
+                    identifier: 'search_play_button',
+                    button: true,
+                    label: 'Play searched passage',
+                    hint: 'Loads the typed reference and starts playback',
+                    child: ElevatedButton(
+                    key: const Key('search_play_button'),
                     onPressed: () => _handleSearchSubmit(_searchController.text),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF6366F1),
@@ -1004,8 +1017,10 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                     ),
                     child: const Text('Play', style: TextStyle(color: Colors.white)),
                   ),
+                  ),
                   const SizedBox(width: 8),
                   IconButton(
+                    key: const Key('browse_books_button'),
                     onPressed: _openChapterPicker,
                     icon: const Icon(Icons.menu_book_rounded, color: Color(0xFFFBBF24)),
                     tooltip: 'Browse All 66 Books',
@@ -1166,7 +1181,9 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                                 _showSelectedPassage(item.chapter!);
                               } else {
                                 final parsed = PassageShareLink.tryParse(item.label);
-                                if (parsed != null && parsed.hasVerseRange) {
+                                if (parsed != null) {
+                                  // Saved and recent chips stay quiet, matching
+                                  // featured chips, share links, and My Passages.
                                   _openIncomingShare(parsed.canonical);
                                 } else {
                                   _handleSearchSubmit(item.label);
@@ -1295,7 +1312,13 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: policy.selectableTranslations.map((tr) {
                                     final isSelected = playerState.activeTranslation == tr.code;
-                                    return GestureDetector(
+                                    return Semantics(
+                                      identifier: 'translation_chip_${tr.code}',
+                                      button: true,
+                                      selected: isSelected,
+                                      label: '${tr.shortLabel} translation',
+                                      hint: 'Switches the narrator translation',
+                                      child: GestureDetector(
                                       onTap: () => notifier.setTranslation(tr.code),
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -1314,6 +1337,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                                           ),
                                         ),
                                       ),
+                                    ),
                                     );
                                   }).toList(),
                                 ),
@@ -1392,7 +1416,13 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                             ),
                           ),
                         ),
-                        IconButton(
+                        Semantics(
+                          identifier: 'share_current_passage',
+                          button: true,
+                          enabled: playerState.currentChapter.bookCode.isNotEmpty,
+                          label: 'Share this passage',
+                          hint: 'Shares the reference and a Selah link',
+                          child: IconButton(
                           key: const Key('share_current_passage'),
                           tooltip: 'Share this passage',
                           onPressed: playerState.currentChapter.bookCode.isEmpty
@@ -1404,6 +1434,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                                 ? Colors.white24
                                 : const Color(0xFFFBBF24),
                           ),
+                        ),
                         ),
                       ],
                     ),
@@ -1538,7 +1569,13 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                         trackHeight: 4,
                         thumbShape: RoundSliderThumbShape(enabledThumbRadius: 6),
                       ),
-                      child: Slider(
+                      child: Semantics(
+                        identifier: 'playback_seek_slider',
+                        slider: true,
+                        label: 'Playback position',
+                        hint: 'Seeks narrator audio',
+                        child: Slider(
+                        key: const Key('playback_seek_slider'),
                         min: 0,
                         max: playerState.duration.inMilliseconds.toDouble() > 0
                             ? playerState.duration.inMilliseconds.toDouble()
@@ -1550,6 +1587,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                               : 1.0,
                         ),
                         onChanged: (val) => notifier.seek(Duration(milliseconds: val.toInt())),
+                      ),
                       ),
                     ),
                     Padding(
@@ -1709,6 +1747,11 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                                 enabled: playerState.currentChapter.bookCode.isNotEmpty,
                                 identifier: 'play_passage_button',
                                 label: playerState.isPlaying ? 'Pause passage' : 'Play passage',
+                                hint: playerState.isPlaying
+                                    ? 'Pauses narrator playback'
+                                    : 'Starts narrator playback',
+                                child: Tooltip(
+                                message: playerState.isPlaying ? 'Pause passage' : 'Play passage',
                                 child: GestureDetector(
                                 key: const Key('play_passage_button'),
                                 onTap: playerState.currentChapter.bookCode.isEmpty
@@ -1763,6 +1806,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                                   ),
                                 ),
                               ),
+                            ),
                             ),
 
                         const SizedBox(width: 24),
@@ -1964,7 +2008,13 @@ class _PresetChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return Semantics(
+      identifier: 'passage_chip_$label',
+      button: true,
+      selected: isSelected,
+      label: label,
+      hint: 'Loads this passage without starting playback',
+      child: Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
@@ -2025,6 +2075,7 @@ class _PresetChip extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

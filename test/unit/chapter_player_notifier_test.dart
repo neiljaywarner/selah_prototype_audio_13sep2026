@@ -228,6 +228,16 @@ void main() {
       expect(container.read(chapterPlayerProvider).repetitions, equals(3));
     });
 
+    test('seek is ignored until narrator audio is loaded', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(chapterPlayerProvider.notifier);
+      notifier.seek(const Duration(seconds: 4));
+      expect(container.read(chapterPlayerProvider).audioMode, AudioMode.narrator);
+      expect(container.read(chapterPlayerProvider).isPlaying, isFalse);
+      expect(container.read(chapterPlayerProvider).position, Duration.zero);
+    });
+
     test('pause and stopAllPlayback emit playback_stopped when playing', () async {
       final loggedEvents = <Map<String, dynamic>>[];
       final mockAnalytics = _MockTestAnalytics((name, props) {

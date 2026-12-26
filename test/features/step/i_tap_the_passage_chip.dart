@@ -4,6 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/application/chapter_player_notifier.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presentation/chapter_player_screen.dart';
 
+String _normalizeHeading(String value) => value
+    .replaceAll(RegExp(r'[–—−]'), '-')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
+
 /// Usage: I tap the passage chip {'Matt 11:28–30'}
 Future<void> iTapThePassageChip(WidgetTester tester, String label) async {
   final chip = find.byWidgetPredicate((widget) {
@@ -16,7 +21,9 @@ Future<void> iTapThePassageChip(WidgetTester tester, String label) async {
     reason: 'Passage chip "$label" should be on screen',
   );
   await tester.ensureVisible(chip);
-  await tester.tap(chip);
+  await tester.pump();
+  final inkWell = find.ancestor(of: chip, matching: find.byType(InkWell));
+  await tester.tap(inkWell.evaluate().isEmpty ? chip : inkWell.first);
   await tester.pump();
   for (var i = 0; i < 20; i++) {
     await tester.runAsync(
@@ -26,6 +33,11 @@ Future<void> iTapThePassageChip(WidgetTester tester, String label) async {
     final state = ProviderScope.containerOf(
       tester.element(find.byType(ChapterPlayerScreen)),
     ).read(chapterPlayerProvider);
-    if (!state.isLoading) break;
+    final heading =
+        state.currentChapter.displayTitle ?? state.currentChapter.reference;
+    if (!state.isLoading &&
+        _normalizeHeading(heading) == _normalizeHeading(label)) {
+      break;
+    }
   }
 }

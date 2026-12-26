@@ -68,6 +68,17 @@ class SharePassageWorld {
   /// URI or asset path from the latest `load` request, when the fake can see it.
   static String? loadedNarratorSource;
 
+  /// When true, the next narrator `load` throws, matching a blocked stream.
+  static bool narratorLoadShouldFail = false;
+
+  /// Whether the fake narrator player last reported playing.
+  static bool narratorPlaying = false;
+
+  /// Last seek requested of the fake narrator player, in microseconds.
+  static int? lastSeekMicros;
+
+  static String? narratorPlayerId;
+
   static void reset() {
     if (esvGate != null && !esvGate!.isCompleted) {
       esvGate!.complete();
@@ -96,6 +107,10 @@ class SharePassageWorld {
     narratorDurationMicros = 12 * 1000000;
     narratorPlayerCalls.clear();
     loadedNarratorSource = null;
+    narratorLoadShouldFail = false;
+    narratorPlaying = false;
+    lastSeekMicros = null;
+    narratorPlayerId = null;
   }
 
   static void holdEsvLookups() {
@@ -141,65 +156,107 @@ class _QuietRemoteConfig extends RemoteConfigNotifier {
 
 void installPlaybackChannelMocks() {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (call) async {
-    return '/tmp';
-  });
+      .setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (call) async {
+          return '/tmp';
+        },
+      );
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (call) async {
-    if (call.method == 'speak') {
-      SharePassageWorld.ttsSpeakCalls++;
-    }
-    if (call.method == 'stop') {
-      final gate = SharePassageWorld.playbackStopGate;
-      if (gate != null && !gate.isCompleted) await gate.future;
-    }
-    return 1;
-  });
+      .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (
+        call,
+      ) async {
+        if (call.method == 'speak') {
+          SharePassageWorld.ttsSpeakCalls++;
+        }
+        if (call.method == 'stop') {
+          final gate = SharePassageWorld.playbackStopGate;
+          if (gate != null && !gate.isCompleted) await gate.future;
+        }
+        return 1;
+      });
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(const MethodChannel('com.ryanheise.just_audio.methods'), (call) async {
-    if (call.method == 'init') {
-      final id = (call.arguments as Map?)?['id'] as String? ?? 'test-player';
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        MethodChannel('com.ryanheise.just_audio.methods.$id'),
-        (playerCall) async {
-          SharePassageWorld.narratorPlayerCalls.add(playerCall.method);
-          if (playerCall.method == 'load') {
-            SharePassageWorld.loadedNarratorSource = _narratorSourceFrom(playerCall.arguments);
-            _emitNarratorReady(id);
-            final duration = SharePassageWorld.narratorDurationMicros;
-            return {'duration': duration};
+      .setMockMethodCallHandler(
+        const MethodChannel('com.ryanheise.just_audio.methods'),
+        (call) async {
+          if (call.method == 'disposePlayer') {
+            SharePassageWorld.narratorPlayerCalls.add('disposePlayer');
+          }
+          if (call.method == 'init') {
+            final id =
+                (call.arguments as Map?)?['id'] as String? ?? 'test-player';
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+                .setMockMethodCallHandler(
+                  MethodChannel('com.ryanheise.just_audio.methods.$id'),
+                  (playerCall) async {
+                    SharePassageWorld.narratorPlayerCalls.add(
+                      playerCall.method,
+                    );
+                    SharePassageWorld.narratorPlayerId = id;
+                    if (playerCall.method == 'load') {
+                      if (SharePassageWorld.narratorLoadShouldFail) {
+                        throw PlatformException(
+                          code: 'abort',
+                          message: 'Simulated narrator load failure',
+                        );
+                      }
+                      SharePassageWorld.loadedNarratorSource =
+                          _narratorSourceFrom(playerCall.arguments);
+                      SharePassageWorld.narratorPlaying = false;
+                      _emitNarratorReady(id);
+                      final duration = SharePassageWorld.narratorDurationMicros;
+                      return {'duration': duration};
+                    }
+                    if (playerCall.method == 'play') {
+                      SharePassageWorld.narratorPlaying = true;
+                      _emitNarratorReady(id);
+                    }
+                    if (playerCall.method == 'pause' ||
+                        playerCall.method == 'stop') {
+                      SharePassageWorld.narratorPlaying = false;
+                      _emitNarratorReady(id);
+                    }
+                    if (playerCall.method == 'seek') {
+                      SharePassageWorld.lastSeekMicros = _seekMicrosFrom(
+                        playerCall.arguments,
+                      );
+                      _emitNarratorReady(id);
+                    }
+                    return <String, dynamic>{};
+                  },
+                );
+            for (final channel in ['events', 'data']) {
+              TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+                  .setMockMethodCallHandler(
+                    MethodChannel('com.ryanheise.just_audio.$channel.$id'),
+                    (call) async {
+                      if (call.method == 'listen') {
+                        _emitNarratorReady(id);
+                      }
+                      return null;
+                    },
+                  );
+            }
+            return {'id': id};
           }
           return <String, dynamic>{};
         },
       );
-      for (final channel in ['events', 'data']) {
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-          MethodChannel('com.ryanheise.just_audio.$channel.$id'),
-          (call) async {
-            if (call.method == 'listen') {
-              _emitNarratorReady(id);
-            }
-            return null;
-          },
-        );
-      }
-      return {'id': id};
-    }
-    return <String, dynamic>{};
-  });
 }
 
 void _emitNarratorReady(String id) {
-  final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const codec = StandardMethodCodec();
   messenger.handlePlatformMessage(
     'com.ryanheise.just_audio.events.$id',
     codec.encodeSuccessEnvelope(<String, dynamic>{
       'processingState': 3,
       'updateTime': DateTime.now().millisecondsSinceEpoch,
-      'updatePosition': 0,
+      'updatePosition': SharePassageWorld.lastSeekMicros ?? 0,
       'bufferedPosition': 0,
       'duration': SharePassageWorld.narratorDurationMicros,
+      'playing': SharePassageWorld.narratorPlaying,
       'icyMetadata': null,
       'currentIndex': 0,
       'androidAudioSessionId': null,
@@ -212,7 +269,9 @@ String? _narratorSourceFrom(Object? arguments) {
   final found = <String>[];
   void walk(Object? value) {
     if (value is String) {
-      if (value.contains('asset') || value.contains('MAT_') || value.contains('1CO_')) {
+      if (value.contains('asset') ||
+          value.contains('MAT_') ||
+          value.contains('1CO_')) {
         found.add(value);
       }
       return;
@@ -232,7 +291,20 @@ String? _narratorSourceFrom(Object? arguments) {
   return found.isEmpty ? null : found.first;
 }
 
+int? _seekMicrosFrom(Object? arguments) {
+  if (arguments is Map) {
+    final position = arguments['position'];
+    if (position is int) return position;
+    if (position is num) return position.toInt();
+  }
+  return null;
+}
+
 Future<void> pumpSharePassageApp(WidgetTester tester) async {
+  // Widget tests reuse one asset bundle. A completed timestamp Future from the
+  // previous scenario does not finish again, so the next load of that chapter
+  // would hang before the heading updates.
+  rootBundle.clear();
   installPlaybackChannelMocks();
   tester.view.physicalSize = const Size(1200, 2200);
   tester.view.devicePixelRatio = 1.0;
@@ -240,7 +312,9 @@ Future<void> pumpSharePassageApp(WidgetTester tester) async {
   addTearDown(tester.view.resetDevicePixelRatio);
 
   final initialPrefs = <String, Object>{
-    UserPreferences.savedChaptersKey: List<String>.from(SharePassageWorld.savedPassages),
+    UserPreferences.savedChaptersKey: List<String>.from(
+      SharePassageWorld.savedPassages,
+    ),
   };
   final forced = SharePassageWorld.forcedTranslation;
   if (forced != null && forced != 'ESV') {
@@ -256,7 +330,9 @@ Future<void> pumpSharePassageApp(WidgetTester tester) async {
   ];
   overrides.add(
     publicDomainPassageTextProvider.overrideWithValue(
-      PublicDomainPassageText(dio: Dio()..httpClientAdapter = _ScriptedPublicDomainAdapter()),
+      PublicDomainPassageText(
+        dio: Dio()..httpClientAdapter = _ScriptedPublicDomainAdapter(),
+      ),
     ),
   );
   if (forced == 'ESV') {
@@ -327,8 +403,16 @@ class _ScriptedPublicDomainAdapter implements HttpClientAdapter {
     final payload = {
       'chapter': {
         'content': [
-          {'type': 'verse', 'number': 32, 'content': [web ? _web32 : _bsb32]},
-          {'type': 'verse', 'number': 33, 'content': [web ? _web33 : _bsb33]},
+          {
+            'type': 'verse',
+            'number': 32,
+            'content': [web ? _web32 : _bsb32],
+          },
+          {
+            'type': 'verse',
+            'number': 33,
+            'content': [web ? _web33 : _bsb33],
+          },
         ],
       },
     };
@@ -361,7 +445,9 @@ class _ScriptedEsvAdapter implements HttpClientAdapter {
     final query = '${options.queryParameters['q'] ?? ''}';
     if (query.isNotEmpty) SharePassageWorld.esvQueries.add(query);
     final known = verses[query];
-    final line = (known != null && known.isNotEmpty) ? known : SharePassageWorld.esvFallbackText;
+    final line = (known != null && known.isNotEmpty)
+        ? known
+        : SharePassageWorld.esvFallbackText;
     final gate = SharePassageWorld.esvGate;
     if (gate != null && !gate.isCompleted) {
       if (SharePassageWorld.holdEveryEsvLookup) {

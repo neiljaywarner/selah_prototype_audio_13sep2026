@@ -454,15 +454,26 @@ class ReadAloudPromptSheet extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: Semantics(
+                    identifier: 'read_aloud_decline',
+                    button: true,
+                    label: 'Not now',
+                    hint: 'Leaves the passage quiet',
+                    child: OutlinedButton(
                     key: const Key('read_aloud_decline'),
                     onPressed: () => Navigator.of(context).pop(false),
                     child: const Text('Not now'),
                   ),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: ElevatedButton(
+                  child: Semantics(
+                    identifier: 'read_aloud_confirm',
+                    button: true,
+                    label: 'Read aloud',
+                    hint: 'Starts text to speech for this passage',
+                    child: ElevatedButton(
                     key: const Key('read_aloud_confirm'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF6366F1),
@@ -470,6 +481,7 @@ class ReadAloudPromptSheet extends StatelessWidget {
                     ),
                     onPressed: () => Navigator.of(context).pop(true),
                     child: const Text('Read aloud'),
+                  ),
                   ),
                 ),
               ],
