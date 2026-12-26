@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:talker_flutter/talker_flutter.dart';
 
+import '../../../core/accessibility/passage_a11y_label.dart';
 import '../../../core/constants/bible_canon.dart';
 import '../../../core/esv/esv_passage_policy.dart';
 import '../../../core/logging/app_logger.dart';
@@ -1251,30 +1252,36 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                         if (playerState.currentChapter.bookCode.isNotEmpty &&
                             !playerState.readAloudPrompt)
                           Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: playerState.audioMode.isNarrator
-                                  ? Colors.indigo.withValues(alpha: 0.4)
-                                  : const Color(0xFFFBBF24).withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
+                          child: Semantics(
+                            key: const Key('audio_mode_badge'),
+                            container: true,
+                            label: playerState.audioMode.semanticsLabel,
+                            excludeSemantics: true,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
                                 color: playerState.audioMode.isNarrator
-                                    ? const Color(0xFF6366F1)
-                                    : const Color(0xFFFBBF24),
+                                    ? Colors.indigo.withValues(alpha: 0.4)
+                                    : const Color(0xFFFBBF24).withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: playerState.audioMode.isNarrator
+                                      ? const Color(0xFF6366F1)
+                                      : const Color(0xFFFBBF24),
+                                ),
                               ),
-                            ),
-                            child: Text(
-                              playerState.audioMode.label,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: playerState.audioMode.isNarrator
-                                    ? Colors.white
-                                    : const Color(0xFFFBBF24),
+                              child: Text(
+                                playerState.audioMode.label,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: playerState.audioMode.isNarrator
+                                      ? Colors.white
+                                      : const Color(0xFFFBBF24),
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
                               ),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
                             ),
                           ),
                         ),
@@ -1964,64 +1971,74 @@ class _PresetChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF6366F1) : const Color(0xFF1E1B4B),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isSelected
-                  ? const Color(0xFF818CF8)
-                  : const Color(0xFF3730A3).withValues(alpha: 0.8),
-              width: isSelected ? 1.5 : 1.0,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: 14,
-                  color: isSelected ? Colors.white : const Color(0xFFFBBF24),
-                ),
-                const SizedBox(width: 6),
-              ] else if (isBookmarked) ...[
-                const Icon(
-                  Icons.bookmark_rounded,
-                  size: 14,
-                  color: Color(0xFFFBBF24),
-                ),
-                const SizedBox(width: 6),
-              ] else if (isSelected) ...[
-                const Icon(
-                  Icons.check_rounded,
-                  size: 14,
-                  color: Colors.white,
-                ),
-                const SizedBox(width: 4),
-              ],
-              Text(
-                label,
-                softWrap: false,
-                overflow: TextOverflow.visible,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : const Color(0xFFF8FAFC),
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                  fontSize: 12,
-                  letterSpacing: 0.2,
-                ),
+    final a11yLabel = spokenPassageLabel(label);
+    return Semantics(
+      key: Key('preset_chip_$label'),
+      container: true,
+      button: true,
+      selected: isSelected,
+      label: a11yLabel,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: isSelected ? const Color(0xFF6366F1) : const Color(0xFF1E1B4B),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isSelected
+                    ? const Color(0xFF818CF8)
+                    : const Color(0xFF3730A3).withValues(alpha: 0.8),
+                width: isSelected ? 1.5 : 1.0,
               ),
-            ],
+            ),
+            child: ExcludeSemantics(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(
+                      icon,
+                      size: 14,
+                      color: isSelected ? Colors.white : const Color(0xFFFBBF24),
+                    ),
+                    const SizedBox(width: 6),
+                  ] else if (isBookmarked) ...[
+                    const Icon(
+                      Icons.bookmark_rounded,
+                      size: 14,
+                      color: Color(0xFFFBBF24),
+                    ),
+                    const SizedBox(width: 6),
+                  ] else if (isSelected) ...[
+                    const Icon(
+                      Icons.check_rounded,
+                      size: 14,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Text(
+                    label,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                    style: TextStyle(
+                      color: isSelected ? Colors.white : const Color(0xFFF8FAFC),
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                      fontSize: 12,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
