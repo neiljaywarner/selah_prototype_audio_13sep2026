@@ -798,6 +798,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
     final isFeatureVotingEnabled = remoteConfig.featureVotingEnabled || showWip;
     final policy = ref.watch(esvPassagePolicyProvider);
     final focusMode = ref.watch(focusModeProvider);
+    final compactPlayer = MediaQuery.sizeOf(context).width <= 430;
 
     return Scaffold(
       appBar: AppBar(
@@ -944,9 +945,9 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
         maintainBottomViewPadding: true,
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
-            20,
-            16,
-            20,
+            compactPlayer ? 12 : 20,
+            compactPlayer ? 8 : 16,
+            compactPlayer ? 12 : 20,
             56 + MediaQuery.paddingOf(context).bottom,
           ),
           child: Column(
@@ -1187,7 +1188,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                     },
                   ),
                 ),
-              const SizedBox(height: 16),
+              SizedBox(height: compactPlayer ? 8 : 16),
 
               /* Info Notice Banner */
               if (playerState.infoNotice != null) ...[
@@ -1241,7 +1242,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
 
               /* Main Player Display Card */
               Container(
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(compactPlayer ? 12 : 24),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1E1B4B).withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(28),
@@ -1389,7 +1390,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: compactPlayer ? 8 : 16),
 
                     Row(
                       children: [
@@ -1400,7 +1401,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                             key: const Key('current_passage_reference'),
                             textAlign: TextAlign.center,
                             style: GoogleFonts.newsreader(
-                              fontSize: 26,
+                              fontSize: compactPlayer ? 22 : 26,
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFFFBBF24),
                             ),
@@ -1479,13 +1480,15 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: compactPlayer ? 10 : 16),
 
                     // Scripture Text View with optional Karaoke Highlighting
                     Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: EdgeInsets.all(compactPlayer ? 12 : 16),
                       constraints: BoxConstraints(
-                        maxHeight: focusMode.isMemorizeFirst ? 280 : 150,
+                        maxHeight: focusMode.isMemorizeFirst
+                            ? (compactPlayer ? 132 : 280)
+                            : (compactPlayer ? 132 : 150),
                       ),
                       decoration: BoxDecoration(
                         color: const Color(0xFF0F0E26).withValues(alpha: 0.6),
@@ -1497,7 +1500,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                             )
                           : _KaraokeTextDisplay(playerState: playerState),
                     ),
-                    const SizedBox(height: 10),
+                    SizedBox(height: compactPlayer ? 8 : 10),
 
                     // Visible Attribution Badge & Licensing Modal Trigger
                     if (playerState.currentChapter.bookCode.isNotEmpty)
@@ -1547,7 +1550,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: compactPlayer ? 8 : 12),
 
                     // Progress Slider
                     SliderTheme(
@@ -1588,7 +1591,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    SizedBox(height: compactPlayer ? 8 : 14),
 
                     // Status Pill & Repetition Loop Indicator
                     Container(
@@ -1660,7 +1663,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    SizedBox(height: compactPlayer ? 10 : 18),
 
                     // Play / Pause & Sleep / Speed Controls
                     Row(
@@ -1750,8 +1753,8 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                                         notifier.togglePlayPause();
                                       },
                                 child: Container(
-                                  width: 68,
-                                  height: 68,
+                                  width: compactPlayer ? 56 : 68,
+                                  height: compactPlayer ? 56 : 68,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: playerState.currentChapter.bookCode.isEmpty
@@ -1776,7 +1779,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                                     playerState.isPlaying
                                         ? Icons.pause_rounded
                                         : Icons.play_arrow_rounded,
-                                    size: 38,
+                                    size: compactPlayer ? 32 : 38,
                                     color: playerState.currentChapter.bookCode.isEmpty
                                         ? Colors.white38
                                         : Colors.black,

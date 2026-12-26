@@ -137,36 +137,32 @@ class _PassageTimingFeedbackBarState extends State<PassageTimingFeedbackBar> {
                 ],
               ],
             )
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
+          : Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              runSpacing: 4,
               children: [
                 Icon(
                   Icons.access_time_rounded,
                   size: 15,
                   color: Colors.amberAccent.withValues(alpha: 0.85),
                 ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    'Verse timing unaligned',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.white.withValues(alpha: 0.8),
-                      fontWeight: FontWeight.w400,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+                Text(
+                  'Verse timing unaligned',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.white.withValues(alpha: 0.8),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
-                const SizedBox(width: 8),
                 if (_requestedFromDevs) ...[
                   const Icon(Icons.check_circle, size: 15, color: Color(0xFF10B981)),
-                  const SizedBox(width: 4),
                   Text(
                     'Asked 🕊️',
                     style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.8)),
                   ),
-                ] else ...[
+                ] else
                   TextButton(
                     style: TextButton.styleFrom(
                       backgroundColor: const Color(0xFF4338CA),
@@ -182,8 +178,6 @@ class _PassageTimingFeedbackBarState extends State<PassageTimingFeedbackBar> {
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                     ),
                   ),
-                ],
-                const SizedBox(width: 4),
                 IconButton(
                   icon: const Icon(Icons.tune, size: 16),
                   color: Colors.white.withValues(alpha: 0.7),

@@ -27,61 +27,85 @@ class _MemorizePracticePanelState extends State<MemorizePracticePanel> {
   @override
   Widget build(BuildContext context) {
     final display = maskScriptureForMemorize(widget.scriptureText, _level);
+    final compact = MediaQuery.sizeOf(context).width <= 430;
+    final fontSize = compact ? 15.0 : 16.0;
+    const lineHeightFactor = 1.45;
+    final lineHeight = fontSize * lineHeightFactor;
+    final visibleLines = compact ? 2 : 6;
 
-    return SingleChildScrollView(
+    return Column(
       key: const Key('memorize_practice_panel'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'Memorize this passage',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFFFBBF24),
-            ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Memorize this passage',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFFFBBF24),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              _RevealChip(
+        ),
+        SizedBox(height: compact ? 6 : 8),
+        Row(
+          children: [
+            Expanded(
+              child: _RevealChip(
                 key: const Key('memorize_reveal_full'),
                 label: 'Full text',
                 selected: _level == MemorizeRevealLevel.full,
                 onTap: () => setState(() => _level = MemorizeRevealLevel.full),
               ),
-              _RevealChip(
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _RevealChip(
                 key: const Key('memorize_reveal_first_letters'),
                 label: 'First letters',
                 selected: _level == MemorizeRevealLevel.firstLetters,
-                onTap: () =>
-                    setState(() => _level = MemorizeRevealLevel.firstLetters),
+                onTap: () => setState(() => _level = MemorizeRevealLevel.firstLetters),
               ),
-              _RevealChip(
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _RevealChip(
                 key: const Key('memorize_reveal_hidden'),
                 label: 'Hide words',
                 selected: _level == MemorizeRevealLevel.hidden,
-                onTap: () =>
-                    setState(() => _level = MemorizeRevealLevel.hidden),
+                onTap: () => setState(() => _level = MemorizeRevealLevel.hidden),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            display,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.newsreader(
-              fontSize: 16,
-              height: 1.5,
-              color: Colors.white.withValues(alpha: 0.9),
+            ),
+          ],
+        ),
+        SizedBox(height: compact ? 8 : 10),
+        SizedBox(
+          height: lineHeight * visibleLines,
+          child: ShaderMask(
+            key: const Key('memorize_passage_fade'),
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (rect) {
+              return const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.white, Colors.white, Colors.transparent],
+                stops: [0.0, 0.82, 1.0],
+              ).createShader(rect);
+            },
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(bottom: lineHeight),
+              child: Text(
+                display,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.newsreader(
+                  fontSize: fontSize,
+                  height: lineHeightFactor,
+                  color: Colors.white.withValues(alpha: 0.9),
+                ),
+              ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -103,7 +127,7 @@ class _RevealChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         decoration: BoxDecoration(
           color: selected
               ? const Color(0xFFFBBF24).withValues(alpha: 0.2)
@@ -115,6 +139,9 @@ class _RevealChip extends StatelessWidget {
         ),
         child: Text(
           label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.bold,
