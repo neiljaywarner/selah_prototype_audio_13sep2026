@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.5.0+54] - 2026-12-25 (Wave 1 Early Listeners)
+
+*Drafted locally with Ollama (`qwen2.5-coder:7b`) and lightly edited for accuracy.*
+
+### Added
+- **Cleaner screen-reader labels (#275, PR #284)**: Narrator badge announces `"Human Narrator"` without emojis and curated range chips speak natural `"to"` phrasing (`"1 Cor 13:4 to 7"`).
+- **YouVersion verse-art groundwork (#282, PR #286)**: Proxy-ready client (`toYvpPassageId` chapter->`.1` guard) and calm gradient fallback `VerseArtBackground` for **Memorize** and **Share** cards until `YVP_APP_KEY` is added (`neiljaywarner/selah#50`).
+- **Secret scanning guard (#270, PR #285)**: Pure-Dart `tool/secret_scan.dart` verifying zero leaked PATs or secret `dart-define` defaults in `lib/`, `web/`, and `build/web/`.
+
+### Changed
+- **Honest early-beta README & ESV.org link (#195, PR #285)**: Clear Wave 1 overview, `https://www.esv.org` attribution link, and pointer to the modular v1.0 workspace at `neiljaywarner/selah`.
+
+---
+
 ## [0.2.4] - 2026-10-12
 
 ### Added
