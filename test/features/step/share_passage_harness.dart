@@ -13,6 +13,8 @@ import 'package:selah_prototype_audio_13sep2026/src/core/karaoke/timestamp_loade
 import 'package:selah_prototype_audio_13sep2026/src/core/preferences/user_preferences.dart';
 import 'package:selah_prototype_audio_13sep2026/src/core/remote_config/remote_config_service.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/application/passage_share_launcher.dart';
+import 'package:selah_prototype_audio_13sep2026/src/features/meditation/application/popular_passages_service.dart';
+import 'package:selah_prototype_audio_13sep2026/src/features/meditation/domain/popular_passage.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/domain/passage_share.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presentation/chapter_player_screen.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presentation/platform_share_link_host.dart';
@@ -121,6 +123,21 @@ class _QuietRemoteConfig extends RemoteConfigNotifier {
   SelahRemoteConfig build() => const SelahRemoteConfig();
 }
 
+class _QuietPopularPassagesService extends PopularPassagesService {
+  @override
+  Future<PopularPassagesResult> fetchPopularPassages({
+    PopularSortBy sortBy = PopularSortBy.byPlays,
+    int limit = 30,
+  }) async =>
+      const PopularPassagesResult(passages: kSuggestedPopularPassages);
+
+  @override
+  Future<bool> recordPlay(String reference) async => false;
+
+  @override
+  Future<bool> recordLoop(String reference) async => false;
+}
+
 void installPlaybackChannelMocks() {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (call) async {
@@ -189,6 +206,7 @@ Future<void> pumpSharePassageApp(WidgetTester tester) async {
     sharedPreferencesProvider.overrideWithValue(prefs),
     passageShareLauncherProvider.overrideWithValue(SharePassageWorld.launcher),
     remoteConfigProvider.overrideWith(_QuietRemoteConfig.new),
+    popularPassagesServiceProvider.overrideWithValue(_QuietPopularPassagesService()),
   ];
   overrides.add(
     publicDomainPassageTextProvider.overrideWithValue(
