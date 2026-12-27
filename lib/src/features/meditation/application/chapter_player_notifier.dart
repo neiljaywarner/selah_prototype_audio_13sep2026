@@ -23,6 +23,7 @@ import '../../../core/remote_config/remote_config_service.dart';
 import '../domain/audio_mode.dart';
 import '../domain/bible_translation.dart';
 import '../domain/chapter_info.dart';
+import '../domain/focus_mode.dart';
 import '../domain/passage_audio_route.dart';
 import '../domain/passage_excerpt.dart';
 import '../domain/passage_share.dart';
@@ -208,9 +209,18 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       // In tests or if provider not yet overridden, fall back cleanly
     }
 
+    var focusMode = FocusMode.meditateFirst;
+    try {
+      focusMode = ref.read(userPreferencesProvider).focusMode;
+    } catch (_) {
+      // Tests without SharedPreferences keep the calm meditation defaults.
+    }
+
     return ChapterPlayerState(
       currentChapter: kFeaturedChapters[0],
       activeTranslation: initialTranslation,
+      repetitions: focusMode.defaultRepetitions,
+      pauseGapSeconds: focusMode.defaultPauseGapSeconds,
     );
   }
 

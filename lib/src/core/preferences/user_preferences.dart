@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/meditation/domain/focus_mode.dart';
 import '../cache/offline_scripture_cache.dart';
 import 'saved_passage.dart';
 
@@ -20,18 +21,24 @@ class UserPreferences {
   UserPreferences([
     this._prefs,
     Future<bool> Function(String key, List<String> values)? writeList,
-  ]) : _writeList = writeList;
+    Future<bool> Function(String key, String value)? writeString,
+  ]) : _writeList = writeList,
+       _writeString = writeString;
 
   final SharedPreferences? _prefs;
 
   /// Test seam for a platform write that returns false after the cache updates.
   final Future<bool> Function(String key, List<String> values)? _writeList;
 
+  /// Test seam for a string write that returns false or throws.
+  final Future<bool> Function(String key, String value)? _writeString;
+
   static const lastTranslationKey = 'selah.last_translation';
   static const savedChaptersKey = 'selah.saved_chapters';
   static const myPassagesKey = 'selah.my_passages';
   static const recentPassagesKey = 'selah.recent_passages';
   static const lastPlayedQueryKey = 'selah.last_played_query';
+  static const focusModeKey = 'selah.focus_mode';
 
   /// Durable bookmarks. Saving past this cap is refused; nothing is dropped.
   static const myPassagesCap = 40;
@@ -43,6 +50,28 @@ class UserPreferences {
 
   Future<void> setLastTranslationCode(String code) async =>
       _prefs?.setString(lastTranslationKey, code);
+
+  /// Defaults to Meditate-first so existing calm flows stay unchanged.
+  FocusMode get focusMode {
+    final raw = _prefs?.getString(focusModeKey);
+    return FocusMode.values.firstWhere(
+      (mode) => mode.name == raw,
+      orElse: () => FocusMode.meditateFirst,
+    );
+  }
+
+  Future<bool> saveFocusMode(FocusMode mode) async {
+    final prefs = _prefs;
+    if (prefs == null) return false;
+    final writeString = _writeString;
+    final wrote = writeString != null
+        ? await writeString(focusModeKey, mode.name)
+        : await prefs.setString(focusModeKey, mode.name);
+    if (!wrote) {
+      await prefs.reload();
+    }
+    return wrote;
+  }
 
   /// LIFO queue of manually added/saved chapters
   List<String> get savedChapters =>

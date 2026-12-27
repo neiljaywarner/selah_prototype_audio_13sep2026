@@ -7,7 +7,9 @@ import '../../../../core/logging/app_logger.dart';
 import '../../../../core/remote_config/remote_config_service.dart';
 import '../../application/chapter_player_notifier.dart';
 import '../../domain/bible_translation.dart';
+import '../../domain/focus_mode.dart';
 import 'emoji_feedback_dialog.dart';
+import 'focus_mode_switcher.dart';
 
 class SettingsBottomSheet extends ConsumerWidget {
   const SettingsBottomSheet({super.key});
@@ -51,6 +53,12 @@ class SettingsBottomSheet extends ConsumerWidget {
           ),
           const Divider(color: Colors.white12),
           const SizedBox(height: 12),
+
+          const FocusModeSwitcher(
+            meditateKey: Key('settings_focus_mode_meditate'),
+            memorizeKey: Key('settings_focus_mode_memorize'),
+          ),
+          const SizedBox(height: 16),
 
           Text(
             policy.useEsvForPassages ? 'PASSAGE TEXT (ESV)' : 'BIBLE TRANSLATION',
@@ -300,13 +308,14 @@ class SettingsBottomSheet extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Row(
-            children: [0, 3, 5, 10].map((s) {
+            children: kSelectablePauseGapSeconds.map((s) {
               final isSel = state.pauseGapSeconds == s;
               return Expanded(
                 child: GestureDetector(
+                  key: Key('settings_gap_${s}s'),
                   onTap: () => notifier.setPauseGap(s),
                   child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
                       color: isSel ? const Color(0xFF6366F1) : const Color(0xFF0F0E26),
