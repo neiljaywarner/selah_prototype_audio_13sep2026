@@ -1,211 +1,290 @@
-enum PopularTimeframe {
-  thisWeek,
-  thisMonth,
-  allTime,
-}
+enum PopularSortBy { byPlays, byLoops, byRecent }
 
-enum PopularSortBy {
-  byMeditators,
-  byLoops,
-}
+/// Normalizes a scripture passage reference into a stable Firestore document ID.
+///
+/// Examples:
+/// - "1 Corinthians 13:4–7" -> "1_corinthians_13_4_7"
+/// - "1 Cor 13:4-7 (ESV)"   -> "1_corinthians_13_4_7"
+/// - "Psalm 23"             -> "psalm_23"
+String normalizePopularPassageId(String reference) {
+  var cleaned = reference
+      .replaceAll(RegExp(r'\s*\([A-Z0-9]+\)\s*$'), '')
+      .replaceAll(RegExp(r'[–—−]'), '-')
+      .trim()
+      .toLowerCase();
 
-class PopularPassageStats {
-  final int meditators;
-  final int loops;
+  // Expand common short book names so chips and full references share one counter.
+  const expansions = <String, String>{
+    '1 cor ': '1 corinthians ',
+    '2 cor ': '2 corinthians ',
+    'ps ': 'psalm ',
+    'psa ': 'psalm ',
+    'psalms ': 'psalm ',
+    'matt ': 'matthew ',
+    'phil ': 'philippians ',
+    'isa ': 'isaiah ',
+    'rom ': 'romans ',
+    'lam ': 'lamentations ',
+    'jn ': 'john ',
+    'gen ': 'genesis ',
+    'prov ': 'proverbs ',
+    'eph ': 'ephesians ',
+    'col ': 'colossians ',
+    'heb ': 'hebrews ',
+    'jas ': 'james ',
+    'rev ': 'revelation ',
+  };
+  for (final entry in expansions.entries) {
+    if (cleaned.startsWith(entry.key)) {
+      cleaned = '${entry.value}${cleaned.substring(entry.key.length)}';
+      break;
+    }
+  }
 
-  const PopularPassageStats({
-    required this.meditators,
-    required this.loops,
-  });
+  final slug = cleaned.replaceAll(RegExp(r'[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
 
-  Map<String, dynamic> toJson() => {
-        'meditators': meditators,
-        'loops': loops,
-      };
-
-  factory PopularPassageStats.fromJson(Map<String, dynamic> json) =>
-      PopularPassageStats(
-        meditators: (json['meditators'] as num?)?.toInt() ?? 0,
-        loops: (json['loops'] as num?)?.toInt() ?? 0,
-      );
+  if (slug.length > 64) {
+    return slug.substring(0, 64);
+  }
+  return slug;
 }
 
 class PopularPassage {
+  final String id;
   final String reference;
   final String title;
-  final String bookCode;
-  final int chapterNumber;
+  final String theme;
+  final int playCount;
+  final int loopCount;
+  final DateTime? lastPlayedAt;
+  final String? bookCode;
+  final int? chapterNumber;
   final int? startVerse;
   final int? endVerse;
-  final String theme;
-  final Map<PopularTimeframe, PopularPassageStats> stats;
 
   const PopularPassage({
+    required this.id,
     required this.reference,
     required this.title,
-    required this.bookCode,
-    required this.chapterNumber,
+    required this.theme,
+    required this.playCount,
+    required this.loopCount,
+    this.lastPlayedAt,
+    this.bookCode,
+    this.chapterNumber,
     this.startVerse,
     this.endVerse,
-    required this.theme,
-    required this.stats,
   });
 
-  int getMeditators(PopularTimeframe tf) => stats[tf]?.meditators ?? 0;
-  int getLoops(PopularTimeframe tf) => stats[tf]?.loops ?? 0;
+  bool get hasLiveActivity => playCount > 0 || loopCount > 0;
+
+  PopularPassage copyWith({
+    String? id,
+    String? reference,
+    String? title,
+    String? theme,
+    int? playCount,
+    int? loopCount,
+    DateTime? lastPlayedAt,
+  }) {
+    return PopularPassage(
+      id: id ?? this.id,
+      reference: reference ?? this.reference,
+      title: title ?? this.title,
+      theme: theme ?? this.theme,
+      playCount: playCount ?? this.playCount,
+      loopCount: loopCount ?? this.loopCount,
+      lastPlayedAt: lastPlayedAt ?? this.lastPlayedAt,
+      bookCode: bookCode,
+      chapterNumber: chapterNumber,
+      startVerse: startVerse,
+      endVerse: endVerse,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
-        'reference': reference,
-        'title': title,
-        'bookCode': bookCode,
-        'chapterNumber': chapterNumber,
-        'startVerse': startVerse,
-        'endVerse': endVerse,
-        'theme': theme,
-        'stats': {
-          'thisWeek': stats[PopularTimeframe.thisWeek]?.toJson(),
-          'thisMonth': stats[PopularTimeframe.thisMonth]?.toJson(),
-          'allTime': stats[PopularTimeframe.allTime]?.toJson(),
-        },
-      };
+    'id': id,
+    'reference': reference,
+    'title': title,
+    'theme': theme,
+    'playCount': playCount,
+    'loopCount': loopCount,
+    'lastPlayedAt': lastPlayedAt?.toIso8601String(),
+    'bookCode': bookCode,
+    'chapterNumber': chapterNumber,
+    'startVerse': startVerse,
+    'endVerse': endVerse,
+  };
 
   factory PopularPassage.fromJson(Map<String, dynamic> json) {
-    final rawStats = json['stats'] as Map<String, dynamic>? ?? {};
+    final reference = (json['reference'] as String? ?? '').trim();
+    final id = (json['id'] as String?)?.trim();
     return PopularPassage(
-      reference: json['reference'] as String,
-      title: json['title'] as String,
-      bookCode: json['bookCode'] as String,
-      chapterNumber: (json['chapterNumber'] as num).toInt(),
+      id: (id != null && id.isNotEmpty) ? id : normalizePopularPassageId(reference),
+      reference: reference,
+      title: json['title'] as String? ?? '',
+      theme: json['theme'] as String? ?? 'Scripture',
+      playCount: (json['playCount'] as num?)?.toInt() ?? 0,
+      loopCount: (json['loopCount'] as num?)?.toInt() ?? 0,
+      lastPlayedAt: json['lastPlayedAt'] is String
+          ? DateTime.tryParse(json['lastPlayedAt'] as String)
+          : null,
+      bookCode: json['bookCode'] as String?,
+      chapterNumber: (json['chapterNumber'] as num?)?.toInt(),
       startVerse: (json['startVerse'] as num?)?.toInt(),
       endVerse: (json['endVerse'] as num?)?.toInt(),
-      theme: json['theme'] as String? ?? 'Meditation',
-      stats: {
-        PopularTimeframe.thisWeek: rawStats['thisWeek'] != null
-            ? PopularPassageStats.fromJson(rawStats['thisWeek'] as Map<String, dynamic>)
-            : const PopularPassageStats(meditators: 0, loops: 0),
-        PopularTimeframe.thisMonth: rawStats['thisMonth'] != null
-            ? PopularPassageStats.fromJson(rawStats['thisMonth'] as Map<String, dynamic>)
-            : const PopularPassageStats(meditators: 0, loops: 0),
-        PopularTimeframe.allTime: rawStats['allTime'] != null
-            ? PopularPassageStats.fromJson(rawStats['allTime'] as Map<String, dynamic>)
-            : const PopularPassageStats(meditators: 0, loops: 0),
-      },
+    );
+  }
+
+  /// Parses a Cloud Firestore REST document from `popular_passages/{docId}`.
+  /// Enriches known passages with curated title/theme metadata without inventing counts.
+  factory PopularPassage.fromFirestoreDocument(Map<String, dynamic> doc) {
+    final name = doc['name'] as String? ?? '';
+    final docId = name.contains('/') ? name.split('/').last : name;
+    final fields = doc['fields'] as Map<String, dynamic>? ?? const {};
+
+    final reference =
+        ((fields['reference'] as Map<String, dynamic>?)?['stringValue'] as String? ?? '').trim();
+    final playCount =
+        int.tryParse(
+          ((fields['playCount'] as Map<String, dynamic>?)?['integerValue'] ?? '0').toString(),
+        ) ??
+        0;
+    final loopCount =
+        int.tryParse(
+          ((fields['loopCount'] as Map<String, dynamic>?)?['integerValue'] ?? '0').toString(),
+        ) ??
+        0;
+    final lastPlayedStr =
+        (fields['lastPlayedAt'] as Map<String, dynamic>?)?['timestampValue'] as String?;
+    final lastPlayedAt = lastPlayedStr != null ? DateTime.tryParse(lastPlayedStr) : null;
+
+    final normalizedId = docId.isNotEmpty ? docId : normalizePopularPassageId(reference);
+    final curated = findSuggestedPassageMetadata(normalizedId);
+
+    return PopularPassage(
+      id: normalizedId,
+      reference: curated?.reference ?? (reference.isNotEmpty ? reference : normalizedId),
+      title: curated?.title ?? '',
+      theme: curated?.theme ?? 'Scripture',
+      playCount: playCount < 0 ? 0 : playCount,
+      loopCount: loopCount < 0 ? 0 : loopCount,
+      lastPlayedAt: lastPlayedAt,
+      bookCode: curated?.bookCode,
+      chapterNumber: curated?.chapterNumber,
+      startVerse: curated?.startVerse,
+      endVerse: curated?.endVerse,
     );
   }
 }
 
-/// Curated contemplative community favorites across All-Time, Month, and Week.
-final List<PopularPassage> kCuratedPopularPassages = [
-  const PopularPassage(
+/// Curated contemplative starter suggestions shown ONLY when live community counts
+/// are empty or temporarily unavailable offline. All counts are strictly 0 (zero fake numbers).
+const List<PopularPassage> kSuggestedPopularPassages = [
+  PopularPassage(
+    id: '1_corinthians_13_4_7',
     reference: '1 Corinthians 13:4–7',
     title: 'Love is Patient, Love is Kind',
+    theme: 'Love',
+    playCount: 0,
+    loopCount: 0,
     bookCode: '1CO',
     chapterNumber: 13,
     startVerse: 4,
     endVerse: 7,
-    theme: 'Love',
-    stats: {
-      PopularTimeframe.thisWeek: PopularPassageStats(meditators: 1420, loops: 8920),
-      PopularTimeframe.thisMonth: PopularPassageStats(meditators: 5890, loops: 37400),
-      PopularTimeframe.allTime: PopularPassageStats(meditators: 24300, loops: 154200),
-    },
   ),
-  const PopularPassage(
+  PopularPassage(
+    id: 'psalm_23',
     reference: 'Psalm 23',
     title: 'The Lord is My Shepherd',
+    theme: 'Comfort',
+    playCount: 0,
+    loopCount: 0,
     bookCode: 'PSA',
     chapterNumber: 23,
     startVerse: 1,
     endVerse: 6,
-    theme: 'Comfort',
-    stats: {
-      PopularTimeframe.thisWeek: PopularPassageStats(meditators: 1280, loops: 7650),
-      PopularTimeframe.thisMonth: PopularPassageStats(meditators: 5120, loops: 31800),
-      PopularTimeframe.allTime: PopularPassageStats(meditators: 28400, loops: 178000),
-    },
   ),
-  const PopularPassage(
+  PopularPassage(
+    id: 'matthew_11_28_30',
     reference: 'Matthew 11:28–30',
     title: 'Come to Me and I Will Give You Rest',
+    theme: 'Rest',
+    playCount: 0,
+    loopCount: 0,
     bookCode: 'MAT',
     chapterNumber: 11,
     startVerse: 28,
     endVerse: 30,
-    theme: 'Rest',
-    stats: {
-      PopularTimeframe.thisWeek: PopularPassageStats(meditators: 1040, loops: 6400),
-      PopularTimeframe.thisMonth: PopularPassageStats(meditators: 4210, loops: 26500),
-      PopularTimeframe.allTime: PopularPassageStats(meditators: 19800, loops: 122400),
-    },
   ),
-  const PopularPassage(
+  PopularPassage(
+    id: 'philippians_4_6_7',
     reference: 'Philippians 4:6–7',
     title: 'The Peace of God Surpassing Understanding',
+    theme: 'Peace',
+    playCount: 0,
+    loopCount: 0,
     bookCode: 'PHP',
     chapterNumber: 4,
     startVerse: 6,
     endVerse: 7,
-    theme: 'Peace',
-    stats: {
-      PopularTimeframe.thisWeek: PopularPassageStats(meditators: 890, loops: 5100),
-      PopularTimeframe.thisMonth: PopularPassageStats(meditators: 3950, loops: 22800),
-      PopularTimeframe.allTime: PopularPassageStats(meditators: 18100, loops: 109200),
-    },
   ),
-  const PopularPassage(
+  PopularPassage(
+    id: 'isaiah_40_28_31',
     reference: 'Isaiah 40:28–31',
     title: 'They Shall Mount Up with Wings Like Eagles',
+    theme: 'Strength',
+    playCount: 0,
+    loopCount: 0,
     bookCode: 'ISA',
     chapterNumber: 40,
     startVerse: 28,
     endVerse: 31,
-    theme: 'Strength',
-    stats: {
-      PopularTimeframe.thisWeek: PopularPassageStats(meditators: 740, loops: 4200),
-      PopularTimeframe.thisMonth: PopularPassageStats(meditators: 3100, loops: 18500),
-      PopularTimeframe.allTime: PopularPassageStats(meditators: 15300, loops: 92400),
-    },
   ),
-  const PopularPassage(
+  PopularPassage(
+    id: 'romans_8_38_39',
     reference: 'Romans 8:38–39',
     title: 'Nothing Can Separate Us from God\'s Love',
+    theme: 'Security',
+    playCount: 0,
+    loopCount: 0,
     bookCode: 'ROM',
     chapterNumber: 8,
     startVerse: 38,
     endVerse: 39,
-    theme: 'Security',
-    stats: {
-      PopularTimeframe.thisWeek: PopularPassageStats(meditators: 680, loops: 3900),
-      PopularTimeframe.thisMonth: PopularPassageStats(meditators: 2850, loops: 16700),
-      PopularTimeframe.allTime: PopularPassageStats(meditators: 14200, loops: 84600),
-    },
   ),
-  const PopularPassage(
+  PopularPassage(
+    id: 'john_15_4_5',
     reference: 'John 15:4–5',
     title: 'Abide in Me, as I Also Abide in You',
+    theme: 'Stillness',
+    playCount: 0,
+    loopCount: 0,
     bookCode: 'JHN',
     chapterNumber: 15,
     startVerse: 4,
     endVerse: 5,
-    theme: 'Stillness',
-    stats: {
-      PopularTimeframe.thisWeek: PopularPassageStats(meditators: 610, loops: 3600),
-      PopularTimeframe.thisMonth: PopularPassageStats(meditators: 2540, loops: 15100),
-      PopularTimeframe.allTime: PopularPassageStats(meditators: 12900, loops: 78300),
-    },
   ),
-  const PopularPassage(
+  PopularPassage(
+    id: 'lamentations_3_22_24',
     reference: 'Lamentations 3:22–24',
     title: 'His Mercies Are New Every Morning',
+    theme: 'Morning',
+    playCount: 0,
+    loopCount: 0,
     bookCode: 'LAM',
     chapterNumber: 3,
     startVerse: 22,
     endVerse: 24,
-    theme: 'Morning',
-    stats: {
-      PopularTimeframe.thisWeek: PopularPassageStats(meditators: 520, loops: 2980),
-      PopularTimeframe.thisMonth: PopularPassageStats(meditators: 2180, loops: 12900),
-      PopularTimeframe.allTime: PopularPassageStats(meditators: 11400, loops: 67500),
-    },
   ),
 ];
+
+/// Looks up curated title/theme metadata for a normalized passage ID, if known.
+PopularPassage? findSuggestedPassageMetadata(String normalizedId) {
+  for (final passage in kSuggestedPopularPassages) {
+    if (passage.id == normalizedId) {
+      return passage;
+    }
+  }
+  return null;
+}
