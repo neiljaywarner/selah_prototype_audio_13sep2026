@@ -29,6 +29,7 @@ import '../domain/passage_excerpt.dart';
 import '../domain/passage_share.dart';
 export 'chapter_player_state.dart';
 import 'chapter_player_state.dart';
+import 'popular_passages_service.dart';
 
 final chapterPlayerProvider = NotifierProvider<ChapterPlayerNotifier, ChapterPlayerState>(
   ChapterPlayerNotifier.new,
@@ -102,6 +103,20 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
   void _recordListeningStart() {
     _playStartTime = DateTime.now();
     _cycleCompletedForCurrentIteration = false;
+  }
+
+  void _recordPopularPassagePlay(String reference) {
+    if (debugBypassNativeAudio) return;
+    final trimmed = reference.trim();
+    if (trimmed.isEmpty) return;
+    unawaited(ref.read(popularPassagesServiceProvider).recordPlay(trimmed));
+  }
+
+  void _recordPopularPassageLoop(String reference) {
+    if (debugBypassNativeAudio) return;
+    final trimmed = reference.trim();
+    if (trimmed.isEmpty) return;
+    unawaited(ref.read(popularPassagesServiceProvider).recordLoop(trimmed));
   }
 
   int _computeAndResetSecondsListened() {
@@ -1028,6 +1043,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
           clearLastError: true,
         );
         if (autoplay) {
+          _recordPopularPassagePlay(joinedRef);
           _audioPlayer.play();
         }
         return true;
@@ -1232,6 +1248,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
 
     if (!autoplay) return;
 
+    _recordPopularPassagePlay(state.currentChapter.reference);
     AppLogger.logEvent('play_tts', {
       'chapter': state.currentChapter.reference,
       'translation': state.activeTranslation,
@@ -1654,6 +1671,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
   Future<void> play() async {
     if (state.currentChapter.bookCode.isEmpty) return;
     _recordListeningStart();
+    _recordPopularPassagePlay(state.currentChapter.reference);
     if (state.isPausedInGap) {
       _gapTimer?.cancel();
       state = state.copyWith(isPausedInGap: false, isPlaying: true);
@@ -1950,6 +1968,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
   }
 
   Future<void> _handleChapterPlaybackComplete() async {
+    _recordPopularPassageLoop(state.currentChapter.reference);
     final secondsListened = _computeAndResetSecondsListened();
     AppLogger.logEvent('playback_cycle_completed', {
       'passage': state.currentChapter.reference,

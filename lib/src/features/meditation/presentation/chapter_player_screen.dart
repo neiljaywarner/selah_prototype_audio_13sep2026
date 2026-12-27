@@ -17,6 +17,7 @@ import '../../../core/preferences/user_preferences.dart';
 import '../application/chapter_player_notifier.dart';
 import '../application/focus_mode_notifier.dart';
 import '../application/passage_share_launcher.dart';
+import '../application/popular_passages_service.dart';
 import '../domain/audio_mode.dart';
 import '../domain/bible_translation.dart';
 import '../domain/chapter_info.dart';
@@ -743,6 +744,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
       ),
       builder: (_) => PopularPassagesBottomSheet(
         onSelectPassage: _handleSearchSubmit,
+        service: ref.read(popularPassagesServiceProvider),
       ),
     );
   }

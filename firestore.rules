@@ -7,5 +7,54 @@ service cloud.firestore {
       allow read: if true;
       allow write: if true;
     }
+
+    // App Configuration / Remote Config (client read-only)
+    match /app_config/{configId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Live Popular Passages community listening counts
+    // Public reads; writes strictly constrained to atomic +1 increments with server timestamp.
+    match /popular_passages/{passageId} {
+      allow read: if true;
+      allow create: if passageId.size() > 0
+        && passageId.size() <= 80
+        && request.resource.data.keys().hasOnly([
+          'reference',
+          'playCount',
+          'loopCount',
+          'lastPlayedAt'
+        ])
+        && request.resource.data.reference is string
+        && request.resource.data.reference.size() > 0
+        && request.resource.data.reference.size() <= 80
+        && request.resource.data.playCount is int
+        && request.resource.data.loopCount is int
+        && (
+          (request.resource.data.playCount == 1 && request.resource.data.loopCount == 0)
+          || (request.resource.data.playCount == 0 && request.resource.data.loopCount == 1)
+        )
+        && request.resource.data.lastPlayedAt == request.time;
+      allow update: if request.resource.data.keys().hasOnly([
+          'reference',
+          'playCount',
+          'loopCount',
+          'lastPlayedAt'
+        ])
+        && request.resource.data.reference is string
+        && request.resource.data.reference.size() > 0
+        && request.resource.data.reference.size() <= 80
+        && request.resource.data.playCount is int
+        && request.resource.data.loopCount is int
+        && (
+          (request.resource.data.playCount == resource.data.playCount + 1
+            && request.resource.data.loopCount == resource.data.loopCount)
+          || (request.resource.data.loopCount == resource.data.loopCount + 1
+            && request.resource.data.playCount == resource.data.playCount)
+        )
+        && request.resource.data.lastPlayedAt == request.time;
+      allow delete: if false;
+    }
   }
 }
