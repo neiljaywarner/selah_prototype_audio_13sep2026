@@ -2,6 +2,7 @@
 
 > **Location**: `docs/wiki/Focus-Mode-Memorize-and-Meditate.md`  
 > **Personas**: Mary Memorizer (`persona:memorizer`) and Mike Meditator (`persona:meditator`)  
+> **Preview**: [https://selahword-pre.web.app](https://selahword-pre.web.app) · **Release notes**: [Selah v0.5.0 Preview](Selah-v0.5.0-Preview.md)  
 > **Related issues**: [#190](https://github.com/neiljaywarner/selah_prototype_audio_13sep2026/issues/190), [#287](https://github.com/neiljaywarner/selah_prototype_audio_13sep2026/issues/287)
 
 ---
@@ -61,3 +62,11 @@ Non-audio:
 - Prayer Mode from the Mode Triad epic
 
 Those stay on the later Dual-Persona / Mode Triad path. This MVP is the smallest useful split between Mary and Mike.
+
+---
+
+## Known issues in the v0.5.0 preview
+
+- On a 390x844 phone screen, the Focus Mode bar pushes the large Play button just below the bottom edge. The smaller **Play** button beside the search field stays visible.
+- In **First letters** mode, the trailing "(ESV)" tag is masked to "(E__)".
+- Keyboard access for the Focus Mode and recall controls is in open pull request #301, which is included on the preview site but not yet merged to `main`.
