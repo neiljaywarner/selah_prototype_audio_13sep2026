@@ -62,6 +62,10 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
   int? _shownScriptureEnd;
   int _passageRequestId = 0;
 
+  /// True when the words now on screen came from the offline scripture cache,
+  /// rather than a live network fetch.
+  bool _scriptureLoadedFromOfflineCache = false;
+
   int _beginPassageRequest() => ++_passageRequestId;
 
   bool _passageRequestIsCurrent(int requestId) =>
@@ -533,6 +537,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     bool resetIteration = true,
   }) async {
     final requestId = _beginPassageRequest();
+    _scriptureLoadedFromOfflineCache = false;
     state = state.copyWith(readAloudPrompt: false, readAloudConfirmed: false);
     await stopAllPlayback(reason: 'route_and_play');
     if (!_passageRequestIsCurrent(requestId)) return;
@@ -652,7 +657,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
           : '${translation.fullName} (${translation.code}) excerpt narration — narrating with Text-to-Speech (TTS).';
       state = state.copyWith(
         audioMode: AudioMode.tts,
-        isOffline: false,
+        isOffline: _scriptureLoadedFromOfflineCache,
         infoNotice: notice,
       );
       await _playTts(text, autoplay: autoplay);
@@ -687,7 +692,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       state = state.copyWith(
         currentChapter: dynamicChapter,
         audioMode: AudioMode.tts,
-        isOffline: false,
+        isOffline: _scriptureLoadedFromOfflineCache,
         infoNotice:
             '${translation.fullName} (${translation.code}) has no $testament narrator on API.Bible — narrating with Text-to-Speech (TTS).',
       );
@@ -717,7 +722,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       final noticeMessage = translation == BibleTranslation.niv
           ? 'NIV audio stream currently unavailable. Narrating with contemplative voice.'
           : 'Narrator stream unavailable — narrating ${translation.fullName} (${translation.code}) with contemplative voice.';
-      state = state.copyWith(isOffline: false);
+      state = state.copyWith(isOffline: _scriptureLoadedFromOfflineCache);
       _switchToTtsFallback(
         noticeMessage,
         overrideText: cachedText,
@@ -801,7 +806,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
           ? 'NIV audio stream currently unavailable. Narrating with contemplative voice.'
           : 'Narrator stream currently unavailable — narrating ${translation.fullName} (${translation.code}) with contemplative voice.';
 
-      state = state.copyWith(isOffline: false);
+      state = state.copyWith(isOffline: _scriptureLoadedFromOfflineCache);
       _switchToTtsFallback(
         noticeMessage,
         overrideText: cachedText,
@@ -836,6 +841,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     PassageExcerpt? excerpt,
   }) async {
     final requested = excerpt ?? PassageExcerpt.forChapter(bookCode, chapterNumber);
+    _scriptureLoadedFromOfflineCache = false;
     try {
       final cache = ref.read(offlineScriptureCacheProvider);
       final cached = requested == null
@@ -850,6 +856,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       if (cached != null &&
           cached.trim().isNotEmpty &&
           !_isDifferentCuratedScripture(cached, bookCode, chapterNumber, excerpt)) {
+        _scriptureLoadedFromOfflineCache = true;
         return cached;
       }
     } catch (_) {}
@@ -1225,7 +1232,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       audioMode: AudioMode.tts,
       readAloudPrompt: false,
       readAloudConfirmed: true,
-      isOffline: false,
+      isOffline: _scriptureLoadedFromOfflineCache,
       duration: Duration(seconds: (spoken.split(' ').length * 0.45).ceil()),
       position: Duration.zero,
     );
@@ -1435,7 +1442,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
         activeExcerpt: effectiveExcerpt,
         isLoading: false,
         isPlaying: false,
-        isOffline: false,
+        isOffline: _scriptureLoadedFromOfflineCache,
         infoNotice: canShowRange
             ? 'Verse timing for $label is not aligned, so Selah did not start a synthetic voice or a different passage.'
             : 'Verse timing for $label is not aligned, and those words are not loaded. Selah will not play a different passage.',
@@ -1557,7 +1564,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
           'audio_mode': state.audioMode.name,
         },
       );
-      state = state.copyWith(isOffline: false);
+      state = state.copyWith(isOffline: _scriptureLoadedFromOfflineCache);
       _switchToTtsFallback(
         'Audio stream blocked or failed. Switched to Text-to-Speech (TTS).',
         autoplay: autoplay,
@@ -1621,6 +1628,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       clearActiveExcerpt: excerpt == null,
       isPlaying: false,
       isLoading: false,
+      isOffline: false,
       position: Duration.zero,
       duration: Duration.zero,
       clearLastError: true,

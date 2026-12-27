@@ -205,14 +205,16 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
     );
   }
 
-  bool _showsCuratedPill(dynamic playerState) {
+  /// The curated pill is only for the chapter's curated meditation window.
+  /// Shared or custom ranges, including other verses in a curated chapter,
+  /// keep the passage title without that label.
+  bool _showsCuratedPill(ChapterPlayerState playerState) {
     final curated = PassageExcerpt.forChapter(
-      playerState.currentChapter.bookCode as String,
-      playerState.currentChapter.chapterNumber as int,
+      playerState.currentChapter.bookCode,
+      playerState.currentChapter.chapterNumber,
     );
     if (curated == null) return false;
-    final active = playerState.activeExcerpt as PassageExcerpt?;
-    if (active == null) return true;
+    final active = playerState.activeExcerpt ?? curated;
     return active.bookCode.toUpperCase() == curated.bookCode.toUpperCase() &&
         active.chapterNumber == curated.chapterNumber &&
         active.startVerse == curated.startVerse &&
