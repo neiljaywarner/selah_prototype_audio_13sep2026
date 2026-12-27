@@ -9,16 +9,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.0+54] - 2026-12-25 (Wave 1 Early Listeners)
 
-*Drafted locally with Ollama (`qwen2.5-coder:7b`) and lightly edited for accuracy.*
+This release is on `main` and is published to the preview site, [https://selahword-pre.web.app](https://selahword-pre.web.app). The live site, [https://selahword.web.app](https://selahword.web.app), still serves **v0.4.1+53** until the preview is approved for release.
 
 ### Added
-- **Focus Mode MVP (#190, #287)**: Persisted **Meditate-first** (default) and **Memorize-first** settings for Mike Meditator and Mary Memorizer, covering audio loop defaults and silent verse-recall controls. TTS never auto-starts.
-- **Cleaner screen-reader labels (#275, PR #284)**: Narrator badge announces `"Human Narrator"` without emojis and curated range chips speak natural `"to"` phrasing (`"1 Cor 13:4 to 7"`).
-- **YouVersion verse-art groundwork (#282, PR #286)**: Proxy-ready client (`toYvpPassageId` chapter->`.1` guard) and calm gradient fallback `VerseArtBackground` for **Memorize** and **Share** cards until `YVP_APP_KEY` is added (`neiljaywarner/selah#50`).
-- **Secret scanning guard (#270, PR #285)**: Pure-Dart `tool/secret_scan.dart` verifying zero leaked PATs or secret `dart-define` defaults in `lib/`, `web/`, and `build/web/`.
+- **Focus Mode (#190, #287, PR #298)**: A **Meditate-first** (default) / **Memorize-first** switch on the player, under My Passages, and in Settings.
+  - **Meditate-first** keeps the calm listening and reading experience: human narrator, **3x** loop, and a **4s** silent reflection gap.
+  - **Memorize-first** opens **Memorize this passage** with three recall steps: **Full text**, **First letters**, and **Hide words**. Its loop-friendly defaults are a continuous loop and a **0s** gap.
+  - The choice is saved on the device and restored after a reload. Text-to-speech never starts on its own.
+- **Popular Passages (PR #232)**: A **Popular** chip lists passages the community has meditated on, by All-Time, Month, and Week.
+- **Passage sharing (PR #244, PR #278)**: Share a passage reference as a link that opens the same passage with no account. The share message includes the loaded verse text. A broken or unknown link shows a friendly message and does not open a passage.
+- **YouVersion verse-art groundwork (#282, PR #286)**: Client groundwork plus a calm gradient fallback backdrop for the Memorize and Share cards.
+- **Secret scanning guard (#270, PR #285)**: `tool/secret_scan.dart` checks `lib/`, `web/`, and `build/web/` for leaked tokens or secret `--dart-define` defaults.
 
 ### Changed
-- **Honest early-beta README & ESV.org link (#195, PR #285)**: Clear Wave 1 overview, `https://www.esv.org` attribution link, and pointer to the modular v1.0 workspace at `neiljaywarner/selah`.
+- **My Passages keeps exact verse ranges (PR #267)**: Saved passages keep the exact range that was selected.
+- **Passage chips, duration bar, and launcher name (PR #279)**: Clearer curated passage chips and duration bar, and the launcher name is **Selah**.
+- **Cleaner screen-reader labels (#275, PR #284)**: The narrator badge announces "Human Narrator" without emoji, and range chips are read with "to" (for example, "1 Cor 13:4 to 7").
+- **Honest early-beta README and ESV.org attribution (#195, PR #285)**.
+- **Android builds on main (PR #280)**: Main-branch Android APKs are uploaded to Firebase App Distribution.
+
+### Preview follow-ups (not yet merged to `main`)
+The preview site also includes two open pull requests:
+- **PR #300**: The "Curated Selah Meditation" label appears only when the passage matches the curated excerpt; the Settings preview-narrator switch has an accessible name; the offline state is set only when scripture really came from the offline cache.
+- **PR #301**: Focus Mode and recall controls work from the keyboard (Tab, Enter, Space); a failed Focus Mode save restores the listener's previous loop and gap settings; at least one full passage line stays visible at 2x text size on compact screens.
+
+### Known issues
+- **Starter text wording**: On first load, before a passage chip is tapped or Play is pressed, the starter text for 1 Corinthians 13:4-7 shows NIV-style wording under the ESV label. The Crossway ESV text loads once the passage is selected or played. This was already present in v0.4.1.
+- **Phone layout**: On a 390x844 phone screen, the Focus Mode bar pushes the large Play button just below the bottom edge. The smaller **Play** button beside the search field stays visible.
+- **First letters and the translation tag**: In **First letters** mode, the trailing "(ESV)" tag is masked to "(E__)".
+
+---
+
+## [0.4.1] - Live release (v0.4.1+53)
+
+The version currently served at [https://selahword.web.app](https://selahword.web.app).
+
+### Added
+- **ESV soft launch**: Crossway ESV text and human narrator audio (David Cochran Heath) for passages, with ESV as the default translation.
+- Other translations and shuffle sit behind a preview switch in Settings.
+- The About dialog shows ESV information and v0.4.1 release notes, and the search field matches the passage that is loaded.
+
+### Fixed
+- No text-to-speech on ESV passages.
+- Web audio playback blocked by CORS.
+- Replay starts from the beginning on the second play, including after a passage finishes.
 
 ---
 

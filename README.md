@@ -4,14 +4,19 @@ Selah is an early-beta app for listening to Scripture with intentional silent pa
 
 ## Try it
 
-[https://selahword.web.app](https://selahword.web.app)
+- **Live site:** [https://selahword.web.app](https://selahword.web.app) (currently v0.4.1+53)
+- **Preview site:** [https://selahword-pre.web.app](https://selahword-pre.web.app) (v0.5.0+54, including Focus Mode)
+
+The preview is a separate Firebase Hosting site, so it can be reviewed without changing the live site.
 
 ## What works today
 
 - **ESV human narration** by David Cochran Heath (single verses and verse ranges).
 - **Pause and repeat** with a gentle silence gap for quiet reflection.
 - **My Passages** local bookmarks preserving exact verse ranges.
-- **Reference-only sharing** so a friend can open the same passage without an account.
+- **Passage sharing** so a friend can open the same passage without an account. The share message includes the verse text.
+- **Focus Mode (v0.5.0)**: **Meditate-first** (default) keeps calm listening and reading. **Memorize-first** opens **Memorize this passage** with **Full text**, **First letters**, and **Hide words**. The choice is remembered on the device.
+- **Popular** passages the community has meditated on.
 
 ## Early beta
 
@@ -129,16 +134,28 @@ Run the full unit test suite:
 flutter test
 ```
 
-All 12 core unit tests verify:
-- `BibleCanon` canonical book and chapter bounds.
-- `BibleReferenceParser` search autocomplete and chapter clamping.
-- `AnalyticsWrapper` unawaited event dispatch.
-- `SelahApp` UI component smoke testing.
+The suite lives in `test/unit/`, `test/widget/`, and `test/features/` and covers, among other areas:
+- Bible canon bounds and reference parsing.
+- Passage sharing links and share messages.
+- Focus Mode defaults and saved preferences.
+- Screen-reader labels for the narrator badge and range chips.
+- Secret scanning.
+
+Check formatting at 100 columns and run static analysis before opening a pull request:
+```bash
+dart format --line-length 100 --set-exit-if-changed .
+flutter analyze
+dart run tool/secret_scan.dart
+```
+
+Maestro flows for Android and web live in `.maestro/`. Web flows are marked with a `url` so Maestro uses a browser.
 
 ---
 
 ## 🗺️ Strategic Roadmap
 - **[v0.3.0 Release Roadmap](ROADMAP_v0.3.0.md)**: Walking and driving mode with lockscreen controls, curated verse excerpts (`PassageExcerpt`), community voting, direct Doorbell.io feedback, and ESV narrator integration.
+- **[Focus Mode: Memorize-first and Meditate-first](docs/wiki/Focus-Mode-Memorize-and-Meditate.md)**: How the two Focus Mode choices behave.
+- **[Changelog](CHANGELOG.md)**: Release notes, including v0.5.0 and known issues.
 
 ---
 
