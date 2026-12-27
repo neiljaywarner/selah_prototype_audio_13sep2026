@@ -64,9 +64,15 @@ class UserPreferences {
     final prefs = _prefs;
     if (prefs == null) return false;
     final writeString = _writeString;
-    final wrote = writeString != null
-        ? await writeString(focusModeKey, mode.name)
-        : await prefs.setString(focusModeKey, mode.name);
+    final bool wrote;
+    try {
+      wrote = writeString != null
+          ? await writeString(focusModeKey, mode.name)
+          : await prefs.setString(focusModeKey, mode.name);
+    } catch (_) {
+      await prefs.reload();
+      rethrow;
+    }
     if (!wrote) {
       await prefs.reload();
     }

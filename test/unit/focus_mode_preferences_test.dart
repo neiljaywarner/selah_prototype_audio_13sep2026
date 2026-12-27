@@ -96,4 +96,25 @@ void main() {
     expect(await store.saveFocusMode(FocusMode.memorizeFirst), isFalse);
     expect(store.focusMode, FocusMode.meditateFirst);
   });
+
+  test('saveFocusMode reloads preferences when setString throws', () async {
+    SharedPreferences.setMockInitialValues({
+      UserPreferences.focusModeKey: FocusMode.meditateFirst.name,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final store = UserPreferences(prefs, null, (_, _) async {
+      throw StateError('disk full');
+    });
+
+    SharedPreferences.setMockInitialValues({
+      UserPreferences.focusModeKey: FocusMode.memorizeFirst.name,
+    });
+    expect(store.focusMode, FocusMode.meditateFirst);
+
+    await expectLater(
+      store.saveFocusMode(FocusMode.memorizeFirst),
+      throwsStateError,
+    );
+    expect(store.focusMode, FocusMode.memorizeFirst);
+  });
 }

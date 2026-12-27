@@ -6,20 +6,26 @@ import '../domain/focus_mode.dart';
 import 'chapter_player_notifier.dart';
 
 class FocusModeNotifier extends Notifier<FocusMode> {
+  int _requestId = 0;
+
   @override
   FocusMode build() {
     return ref.watch(userPreferencesProvider).focusMode;
   }
 
   Future<void> setMode(FocusMode mode) async {
+    final requestId = ++_requestId;
     final previous = state;
+    final player = ref.read(chapterPlayerProvider);
+    final previousRepetitions = player.repetitions;
+    final previousPauseGapSeconds = player.pauseGapSeconds;
     state = mode;
     _applyAudioDefaults(mode);
     try {
       final saved = await ref.read(userPreferencesProvider).saveFocusMode(mode);
+      if (requestId != _requestId) return;
       if (!saved) {
-        state = previous;
-        _applyAudioDefaults(previous);
+        _rollback(previous, previousRepetitions, previousPauseGapSeconds);
       }
     } catch (error, stackTrace) {
       AppLogger.error(
@@ -27,9 +33,20 @@ class FocusModeNotifier extends Notifier<FocusMode> {
         error: error,
         stackTrace: stackTrace,
       );
-      state = previous;
-      _applyAudioDefaults(previous);
+      if (requestId != _requestId) return;
+      _rollback(previous, previousRepetitions, previousPauseGapSeconds);
     }
+  }
+
+  void _rollback(
+    FocusMode previous,
+    int previousRepetitions,
+    int previousPauseGapSeconds,
+  ) {
+    state = previous;
+    final player = ref.read(chapterPlayerProvider.notifier);
+    player.setRepetitions(previousRepetitions);
+    player.setPauseGap(previousPauseGapSeconds);
   }
 
   /// Loop-friendly memorize defaults, or the calm meditation cadence.
