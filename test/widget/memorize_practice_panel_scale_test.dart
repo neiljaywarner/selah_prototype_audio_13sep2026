@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presentation/widgets/memorize_practice_panel.dart';
 
@@ -55,6 +56,22 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('memorize_practice_panel')), findsOneWidget);
       expect(find.text('Full text'), findsOneWidget);
+
+      final fadeFinder = find.byKey(const Key('memorize_passage_fade'));
+      final fade = tester.renderObject<RenderBox>(fadeFinder);
+      final scripture = tester.renderObject<RenderParagraph>(
+        find.descendant(of: fadeFinder, matching: find.byType(RichText)),
+      );
+      final scaledLineHeight = scripture.preferredLineHeight;
+      expect(fade.size.height, greaterThan(0));
+      expect(fade.size.height, greaterThanOrEqualTo(scaledLineHeight));
+
+      final parent = tester.getRect(find.byType(MemorizePracticePanel));
+      final viewport = tester.getRect(fadeFinder);
+      expect(
+        viewport.intersect(parent).height,
+        greaterThanOrEqualTo(scaledLineHeight),
+      );
     },
   );
 }

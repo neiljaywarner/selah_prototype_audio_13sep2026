@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:selah_prototype_audio_13sep2026/src/app.dart';
 import 'package:selah_prototype_audio_13sep2026/src/core/preferences/user_preferences.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/application/chapter_player_notifier.dart';
+import 'package:selah_prototype_audio_13sep2026/src/features/meditation/application/focus_mode_notifier.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/domain/audio_mode.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/domain/focus_mode.dart';
+import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presentation/widgets/focus_mode_switcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -174,5 +176,77 @@ void main() {
     );
     expect(container.read(chapterPlayerProvider).audioMode, AudioMode.narrator);
     expect(container.read(chapterPlayerProvider).isPlaying, isFalse);
+  });
+
+  Future<ProviderContainer> pumpSwitcher(WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(body: FocusModeSwitcher(compact: true)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  bool chipHasPrimaryFocus(WidgetTester tester, Key key) {
+    final chipContext = tester.element(
+      find.descendant(
+        of: find.byKey(key),
+        matching: find.byType(GestureDetector),
+      ),
+    );
+    return Focus.of(chipContext).hasFocus;
+  }
+
+  testWidgets('Focus Mode chips take Tab focus and activate with Enter', (
+    tester,
+  ) async {
+    final container = await pumpSwitcher(tester);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(
+      chipHasPrimaryFocus(tester, const Key('focus_mode_meditate')),
+      isTrue,
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(
+      chipHasPrimaryFocus(tester, const Key('focus_mode_memorize')),
+      isTrue,
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(container.read(focusModeProvider), FocusMode.memorizeFirst);
+  });
+
+  testWidgets('Focus Mode chips activate with Space after Tab focus', (
+    tester,
+  ) async {
+    final container = await pumpSwitcher(tester);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(
+      chipHasPrimaryFocus(tester, const Key('focus_mode_memorize')),
+      isTrue,
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(container.read(focusModeProvider), FocusMode.memorizeFirst);
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -135,6 +137,72 @@ void main() {
       expect(container.read(focusModeProvider), FocusMode.meditateFirst);
       expect(container.read(chapterPlayerProvider).repetitions, 3);
       expect(container.read(chapterPlayerProvider).pauseGapSeconds, 4);
+    },
+  );
+
+  test(
+    'failed Focus Mode save restores custom prior repetitions and gap',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final store = UserPreferences(prefs, null, (_, _) async => false);
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          userPreferencesProvider.overrideWithValue(store),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.read(chapterPlayerProvider.notifier).setRepetitions(7);
+      container.read(chapterPlayerProvider.notifier).setPauseGap(10);
+
+      await container
+          .read(focusModeProvider.notifier)
+          .setMode(FocusMode.memorizeFirst);
+
+      expect(container.read(focusModeProvider), FocusMode.meditateFirst);
+      expect(container.read(chapterPlayerProvider).repetitions, 7);
+      expect(container.read(chapterPlayerProvider).pauseGapSeconds, 10);
+    },
+  );
+
+  test(
+    'overlapping Focus Mode writes ignore a stale failure after a newer save',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      var writes = 0;
+      final firstWrite = Completer<bool>();
+      final store = UserPreferences(prefs, null, (key, value) async {
+        writes += 1;
+        if (writes == 1) return firstWrite.future;
+        return prefs.setString(key, value);
+      });
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          userPreferencesProvider.overrideWithValue(store),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final first = container
+          .read(focusModeProvider.notifier)
+          .setMode(FocusMode.memorizeFirst);
+      await Future<void>.delayed(Duration.zero);
+      final second = container
+          .read(focusModeProvider.notifier)
+          .setMode(FocusMode.memorizeFirst);
+
+      firstWrite.complete(false);
+      await first;
+      await second;
+
+      expect(container.read(focusModeProvider), FocusMode.memorizeFirst);
+      expect(container.read(chapterPlayerProvider).repetitions, -1);
+      expect(container.read(chapterPlayerProvider).pauseGapSeconds, 0);
+      expect(store.focusMode, FocusMode.memorizeFirst);
     },
   );
 }
