@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,7 +29,12 @@ void main() {
 
     // Verify Title & Subtitle
     expect(find.text('SELAH'), findsOneWidget);
-    expect(find.text('Scripture Audio Meditation v0.5.0'), findsOneWidget);
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final version = RegExp(
+      r'^version:\s*([0-9]+\.[0-9]+\.[0-9]+)',
+      multiLine: true,
+    ).firstMatch(pubspec)!.group(1)!;
+    expect(find.text('Scripture Audio Meditation v$version'), findsOneWidget);
     expect(find.text('Scripture Audio Meditation v0.4.1'), findsNothing);
 
     // Verify Action Icons

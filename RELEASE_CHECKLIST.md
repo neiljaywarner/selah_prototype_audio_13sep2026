@@ -54,18 +54,26 @@ This release checklist defines the mandatory quality gates, security audits, and
 
 ## 5. Deployment Procedure: Firebase Web Hosting
 
-1. **Build Release Web Bundle**:
+Every web deploy **must** bump `pubspec.yaml` (`version: X.Y.Z+N`) and prepend a dated Keep a Changelog section in `CHANGELOG.md`. Preview is the default. Production requires an explicit confirm.
+
+1. **Quality gates**:
    ```bash
-   flutter build web --release \
-     --dart-define=API_BIBLE_KEY=$API_BIBLE_KEY \
-     --dart-define=APTABASE_KEY=$APTABASE_KEY \
-     --dart-define=POSTHOG_KEY=$POSTHOG_KEY
+   just check
    ```
-2. **Verify Local Bundle**:
-   Verify that `build/web/index.html` and `build/web/main.dart.js` exist and have non-zero sizes.
-3. **Deploy to Firebase Hosting**:
+2. **Dry-run the preview release** (prints the version bump, changelog diff, and deploy commands without writing or deploying):
    ```bash
-   firebase deploy --only hosting
+   just release-dry-run
    ```
-4. **Smoke Test Live URL**:
-   Open the deployed Firebase Hosting URL in Chrome, verify audio playback on Matthew 11:28–30, and confirm karaoke verse highlighting.
+3. **Preview deploy** (`hosting:pre` → `selahword-pre` only):
+   ```bash
+   just release-pre
+   ```
+   Equivalent: `dart run tool/release.dart --bump patch --target pre`.
+4. **Verify preview `version.json`**:
+   Open [https://selahword-pre.web.app/version.json](https://selahword-pre.web.app/version.json) and confirm it matches `pubspec.yaml`. Smoke-test audio playback on Matthew 11:28–30 and karaoke verse highlighting.
+5. **Production deploy** (only after preview QA; `hosting:prod` → `selahword`):
+   ```bash
+   just release-prod
+   ```
+   Equivalent: `dart run tool/release.dart --bump patch --target prod --confirm-prod`. `--target prod` without `--confirm-prod` is refused.
+6. **Do not** use a bare `firebase deploy --only hosting` or `python3 scripts/release_and_deploy.py deploy-web` without `--prod`. Prefer `just release-pre` / `just release-prod`.

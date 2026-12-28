@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.5.1+56] - 2026-12-28
+
+### Added
+- **Release hygiene tooling**: Root `justfile` recipes (`just check`, `just bump`, `just release-pre`, `just release-prod`), Dart CLI `tool/release.dart` with preview-by-default deploys, Firebase Hosting targets `hosting:pre` (`selahword-pre`) and `hosting:prod` (`selahword`), and repo-local skill `.agents/skills/web-release/SKILL.md`. Deploys through `just release-pre`, `just release-prod`, and `tool/release.dart` bump `pubspec.yaml` and prepend a dated Keep a Changelog section.
+
+### Changed
+- **Scripture-first vertical space layout (#307 / #308)**: Bible text takes the majority of the player viewport. Passage search and curated chips move into a one-tap picker, playback docks in a compact bottom bar, and Memorize-first keeps a slim reveal row.
+
+### Fixed
+- **Preview QA regression fixes (#305)**: Curated passage chips start human-narrator playback immediately (TTS still never auto-starts), pause labels the player **Paused**, Settings narrator-switch semantics are restored, and a user pause or sleep-timer stop is not undone by a pending load.
+
+---
+
 ## [0.5.0+54] - 2026-12-25 (Wave 1 Early Listeners)
 
 *Drafted locally with Ollama (`qwen2.5-coder:7b`) and lightly edited for accuracy.*
