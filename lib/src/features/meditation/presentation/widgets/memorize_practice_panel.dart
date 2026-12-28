@@ -28,12 +28,12 @@ class _MemorizePracticePanelState extends State<MemorizePracticePanel> {
   Widget build(BuildContext context) {
     final display = maskScriptureForMemorize(widget.scriptureText, _level);
     final compact = MediaQuery.sizeOf(context).width <= 430;
-    final fontSize = compact ? 15.0 : 16.0;
-    const lineHeightFactor = 1.45;
+    final fontSize = compact ? 18.0 : 20.0;
+    const lineHeightFactor = 1.55;
     final textStyle = GoogleFonts.newsreader(
       fontSize: fontSize,
       height: lineHeightFactor,
-      color: Colors.white.withValues(alpha: 0.9),
+      color: Colors.white.withValues(alpha: 0.92),
     );
     final linePainter = TextPainter(
       text: TextSpan(text: 'A', style: textStyle),
@@ -42,70 +42,100 @@ class _MemorizePracticePanelState extends State<MemorizePracticePanel> {
     )..layout();
     final snappedLineHeight = linePainter.preferredLineHeight;
     linePainter.dispose();
-    const visibleLines = 6;
 
-    final panel = Column(
-      key: const Key('memorize_practice_panel'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final revealStrip = Row(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _RevealChip(
-                key: const Key('memorize_reveal_full'),
-                label: 'Full text',
-                selected: _level == MemorizeRevealLevel.full,
-                onTap: () => setState(() => _level = MemorizeRevealLevel.full),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: _RevealChip(
-                key: const Key('memorize_reveal_first_letters'),
-                label: 'First letters',
-                selected: _level == MemorizeRevealLevel.firstLetters,
-                onTap: () => setState(() => _level = MemorizeRevealLevel.firstLetters),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: _RevealChip(
-                key: const Key('memorize_reveal_hidden'),
-                label: 'Hide words',
-                selected: _level == MemorizeRevealLevel.hidden,
-                onTap: () => setState(() => _level = MemorizeRevealLevel.hidden),
-              ),
-            ),
-          ],
+        Expanded(
+          child: _RevealChip(
+            key: const Key('memorize_reveal_full'),
+            label: 'Full text',
+            selected: _level == MemorizeRevealLevel.full,
+            onTap: () => setState(() => _level = MemorizeRevealLevel.full),
+          ),
         ),
-        SizedBox(height: compact ? 8 : 10),
-        ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: snappedLineHeight * visibleLines),
-          child: ShaderMask(
-            key: const Key('memorize_passage_fade'),
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (rect) {
-              return const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.white, Colors.white, Colors.transparent],
-                stops: [0.0, 0.82, 1.0],
-              ).createShader(rect);
-            },
-            child: SingleChildScrollView(
-              padding: EdgeInsets.only(bottom: snappedLineHeight),
-              child: Text(display, textAlign: TextAlign.center, style: textStyle),
-            ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: _RevealChip(
+            key: const Key('memorize_reveal_first_letters'),
+            label: 'First letters',
+            selected: _level == MemorizeRevealLevel.firstLetters,
+            onTap: () => setState(() => _level = MemorizeRevealLevel.firstLetters),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: _RevealChip(
+            key: const Key('memorize_reveal_hidden'),
+            label: 'Hide words',
+            selected: _level == MemorizeRevealLevel.hidden,
+            onTap: () => setState(() => _level = MemorizeRevealLevel.hidden),
           ),
         ),
       ],
     );
 
+    Widget scriptureViewport({required double maxHeight, required bool fill}) {
+      final visibleLines = fill ? (maxHeight / snappedLineHeight).floor().clamp(1, 40) : 6;
+      final viewportHeight = visibleLines * snappedLineHeight;
+      final fade = ShaderMask(
+        key: const Key('memorize_passage_fade'),
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (rect) {
+          return const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.white, Colors.white, Colors.transparent],
+            stops: [0.0, 0.88, 1.0],
+          ).createShader(rect);
+        },
+        child: SingleChildScrollView(
+          padding: EdgeInsets.only(bottom: snappedLineHeight),
+          child: Text(display, textAlign: TextAlign.center, style: textStyle),
+        ),
+      );
+      if (!fill) {
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: viewportHeight),
+          child: fade,
+        );
+      }
+      return Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(height: viewportHeight.clamp(snappedLineHeight, maxHeight), child: fade),
+      );
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (!constraints.hasBoundedHeight) return panel;
-        return SingleChildScrollView(child: panel);
+        // Expanded parents give tight constraints. Loose parents should shrink
+        // to the text instead of filling the screen.
+        final fill =
+            constraints.hasBoundedHeight &&
+            constraints.maxHeight.isFinite &&
+            constraints.minHeight >= constraints.maxHeight - 0.5;
+        final revealHeight = 32.0;
+        final gap = compact ? 6.0 : 8.0;
+        final rawRemaining = constraints.maxHeight - revealHeight - gap;
+        final remaining = fill
+            ? (rawRemaining < snappedLineHeight
+                      ? rawRemaining.clamp(1.0, snappedLineHeight)
+                      : rawRemaining)
+                  .clamp(1.0, constraints.maxHeight)
+            : snappedLineHeight * 6;
+
+        return Column(
+          key: const Key('memorize_practice_panel'),
+          mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            revealStrip,
+            SizedBox(height: gap),
+            if (fill)
+              Expanded(child: scriptureViewport(maxHeight: remaining, fill: true))
+            else
+              scriptureViewport(maxHeight: remaining, fill: false),
+          ],
+        );
       },
     );
   }
@@ -123,7 +153,7 @@ class _RevealChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
         decoration: BoxDecoration(
           color: selected
               ? const Color(0xFFFBBF24).withValues(alpha: 0.2)

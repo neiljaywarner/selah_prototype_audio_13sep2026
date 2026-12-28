@@ -6,10 +6,7 @@ import 'package:selah_prototype_audio_13sep2026/src/core/accessibility/passage_a
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/domain/audio_mode.dart';
 
 void main() {
-  final emojiPattern = RegExp(
-    r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]',
-    unicode: true,
-  );
+  final emojiPattern = RegExp(r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]', unicode: true);
 
   group('AudioModeX.semanticsLabel', () {
     test('drops decorative emojis for screen readers', () {
@@ -48,11 +45,12 @@ void main() {
       expect(find.textContaining('Human Narrator'), findsOneWidget);
 
       // Semantics node for the narrator badge has no emoji.
-      final narratorSemantics = tester.getSemantics(
-        find.byKey(const Key('audio_mode_badge')),
-      );
+      final narratorSemantics = tester.getSemantics(find.byKey(const Key('audio_mode_badge')));
       expect(narratorSemantics.label, 'Human Narrator');
       expect(emojiPattern.hasMatch(narratorSemantics.label), isFalse);
+
+      await tester.tap(find.byKey(const Key('open_passage_picker')));
+      await tester.pumpAndSettle();
 
       // Curated preset chip with en dash announces natural "to" phrasing.
       final corChip = find.byKey(const Key('preset_chip_1 Cor 13:4–7'));

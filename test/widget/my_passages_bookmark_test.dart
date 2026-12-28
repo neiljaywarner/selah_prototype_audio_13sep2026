@@ -12,7 +12,10 @@ import '../features/step/the_passage_playing_is.dart';
 void main() {
   testWidgets('a featured chip replaces stale search text before bookmarking', (tester) async {
     await thePassagePlayingIs(tester, '1 Cor 13:4-7');
-    await tester.enterText(find.byType(TextField).first, 'John 3:16');
+    await tester.tap(find.byKey(const Key('open_passage_picker')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.byKey(const Key('passage_search_field')), 'John 3:16');
     await tester.pump();
 
     final matt = find.text('Matt 11:28–30');
