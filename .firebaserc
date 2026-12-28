@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "selahwordapp"
+  },
+  "targets": {
+    "selahwordapp": {
+      "hosting": {
+        "pre": [
+          "selahword-pre"
+        ],
+        "prod": [
+          "selahword"
+        ]
+      }
+    }
   }
 }

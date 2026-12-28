@@ -22,41 +22,42 @@ void main() {
   });
 
   test('firebase hosting uploads .well-known instead of ignoring dot paths', () {
-    final firebase =
-        jsonDecode(File('firebase.json').readAsStringSync()) as Map<String, dynamic>;
-    final hosting = firebase['hosting'] as Map<String, dynamic>;
-    expect(hosting['public'], 'build/web');
-    final ignore = (hosting['ignore'] as List<dynamic>).cast<String>();
+    final firebase = jsonDecode(File('firebase.json').readAsStringSync()) as Map<String, dynamic>;
+    final hostingEntries = firebase['hosting'] as List<dynamic>;
+    expect(hostingEntries, isNotEmpty);
+    for (final raw in hostingEntries) {
+      final hosting = raw as Map<String, dynamic>;
+      expect(hosting['public'], 'build/web');
+      expect(hosting['target'], anyOf('pre', 'prod'));
+      final ignore = (hosting['ignore'] as List<dynamic>).cast<String>();
 
-    // `**/.*` matches the hidden `.well-known` directory, so Hosting never
-    // uploads assetlinks.json and the SPA rewrite serves index.html instead.
-    expect(ignore, isNot(contains('**/.*')));
-    expect(
-      ignore.where((pattern) => !pattern.startsWith('!')),
-      isNot(anyElement(contains('.well-known'))),
-    );
-    for (final pattern in ignore) {
-      expect(_ignoreWouldSkipWellKnown(pattern), isFalse, reason: pattern);
+      // `**/.*` matches the hidden `.well-known` directory, so Hosting never
+      // uploads assetlinks.json and the SPA rewrite serves index.html instead.
+      expect(ignore, isNot(contains('**/.*')));
+      expect(
+        ignore.where((pattern) => !pattern.startsWith('!')),
+        isNot(anyElement(contains('.well-known'))),
+      );
+      for (final pattern in ignore) {
+        expect(_ignoreWouldSkipWellKnown(pattern), isFalse, reason: pattern);
+      }
+
+      final headers = hosting['headers'] as List<dynamic>;
+      final assetLinks = headers.cast<Map<String, dynamic>>().singleWhere(
+        (entry) => entry['source'] == '/.well-known/assetlinks.json',
+      );
+      final headerMap = {
+        for (final header in assetLinks['headers'] as List<dynamic>)
+          (header as Map<String, dynamic>)['key']: header['value'],
+      };
+      expect(headerMap['Content-Type'], 'application/json');
     }
-
-    final headers = hosting['headers'] as List<dynamic>;
-    final assetLinks = headers.cast<Map<String, dynamic>>().singleWhere(
-      (entry) => entry['source'] == '/.well-known/assetlinks.json',
-    );
-    final headerMap = {
-      for (final header in assetLinks['headers'] as List<dynamic>)
-        (header as Map<String, dynamic>)['key']: header['value'],
-    };
-    expect(headerMap['Content-Type'], 'application/json');
   });
 }
 
 bool _ignoreWouldSkipWellKnown(String pattern) {
   if (pattern.startsWith('!')) return false;
-  const probes = <String>[
-    '.well-known/assetlinks.json',
-    'build/web/.well-known/assetlinks.json',
-  ];
+  const probes = <String>['.well-known/assetlinks.json', 'build/web/.well-known/assetlinks.json'];
   return probes.any((path) => _gitignoreMatch(pattern, path));
 }
 

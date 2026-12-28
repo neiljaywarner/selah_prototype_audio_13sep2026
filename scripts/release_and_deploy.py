@@ -8,7 +8,7 @@ Usage:
   python3 scripts/release_and_deploy.py build-apk-dry-run
   python3 scripts/release_and_deploy.py distribute-apk
   python3 scripts/release_and_deploy.py build-web
-  python3 scripts/release_and_deploy.py deploy-web
+  python3 scripts/release_and_deploy.py deploy-web --prod
 """
 import os
 import re
@@ -88,6 +88,22 @@ def main():
         sys.exit(0)
 
     elif cmd == 'deploy-web':
+        extra_args = sys.argv[2:]
+        if '--prod' not in extra_args:
+            print(
+                "FATAL: deploy-web no longer deploys production without an explicit --prod flag.",
+                file=sys.stderr,
+            )
+            print(
+                "Preview: just release-pre   or   dart run tool/release.dart --target pre",
+                file=sys.stderr,
+            )
+            print(
+                "Production: just release-prod   or   "
+                "dart run tool/release.dart --target prod --confirm-prod",
+                file=sys.stderr,
+            )
+            sys.exit(2)
         js_path = os.path.join(project_dir, 'build', 'web', 'main.dart.js')
         if not os.path.exists(js_path):
             print("FATAL: build/web/main.dart.js missing. Run build-web first.", file=sys.stderr)
@@ -104,7 +120,7 @@ def main():
         if p1.returncode != 0:
             sys.exit(p1.returncode)
         res = subprocess.run(
-            ['firebase', 'deploy', '--only', 'hosting', '--project', 'selahwordapp'],
+            ['firebase', 'deploy', '--only', 'hosting:prod', '--project', 'selahwordapp'],
             cwd=project_dir,
             env=env,
         )
