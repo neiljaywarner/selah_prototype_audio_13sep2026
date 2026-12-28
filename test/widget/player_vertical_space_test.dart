@@ -38,14 +38,30 @@ void main() {
     return fold.contains(rect.topLeft) && fold.contains(rect.bottomRight - const Offset(0.1, 0.1));
   }
 
-  testWidgets('390x844 Meditate-first gives the scripture box about 220-240 px', (tester) async {
+  double scriptureShare(WidgetTester tester, Size viewport) {
+    final box = tester.getSize(find.byKey(const Key('scripture_reading_viewport')));
+    return box.height / viewport.height;
+  }
+
+  double scriptureCardShare(WidgetTester tester, Size viewport) {
+    final box = tester.getSize(find.byKey(const Key('scripture_text_box')));
+    return box.height / viewport.height;
+  }
+
+  testWidgets('390x844 Meditate-first gives Scripture a majority of the viewport', (tester) async {
     const viewport = Size(390, 844);
     await pumpSelah(tester, size: viewport);
 
     expect(find.byKey(const Key('scripture_text_box')), findsOneWidget);
-    final box = tester.getSize(find.byKey(const Key('scripture_text_box')));
-    expect(box.height, greaterThanOrEqualTo(220));
-    expect(box.height, lessThanOrEqualTo(240));
+    expect(find.byKey(const Key('open_passage_picker')), findsOneWidget);
+    expect(find.byKey(const Key('passage_search_field')), findsNothing);
+    expect(find.byKey(const Key('docked_player_bar')), findsOneWidget);
+    expect(scriptureCardShare(tester, viewport), greaterThanOrEqualTo(0.55));
+    expect(scriptureShare(tester, viewport), greaterThanOrEqualTo(0.40));
+    expect(
+      tester.getSize(find.byKey(const Key('scripture_reading_viewport'))).height,
+      greaterThan(tester.getSize(find.byKey(const Key('scripture_text_box'))).height * 0.55),
+    );
 
     final play = tester.getSize(find.byKey(const Key('play_passage_button')));
     expect(play.width, 68);
@@ -53,38 +69,54 @@ void main() {
     expect(fullyAboveFold(tester, find.byKey(const Key('play_passage_button')), viewport), isTrue);
   });
 
-  testWidgets(
-    '390x844 Memorize-first shows about 5-6 scripture lines and keeps Play above the fold',
-    (tester) async {
-      const viewport = Size(390, 844);
-      await pumpSelah(tester, size: viewport, focusMode: FocusMode.memorizeFirst);
+  testWidgets('375x667 Meditate-first keeps Scripture majority and Play above the fold', (
+    tester,
+  ) async {
+    const viewport = Size(375, 667);
+    await pumpSelah(tester, size: viewport);
 
-      expect(find.text('Memorize this passage'), findsNothing);
-      expect(find.byKey(const Key('memorize_passage_fade')), findsOneWidget);
+    expect(scriptureCardShare(tester, viewport), greaterThanOrEqualTo(0.55));
+    expect(scriptureShare(tester, viewport), greaterThanOrEqualTo(0.28));
+    expect(
+      tester.getSize(find.byKey(const Key('scripture_reading_viewport'))).height,
+      greaterThan(tester.getSize(find.byKey(const Key('scripture_text_box'))).height * 0.50),
+    );
+    expect(fullyAboveFold(tester, find.byKey(const Key('play_passage_button')), viewport), isTrue);
+  });
 
-      final fade = tester.getSize(find.byKey(const Key('memorize_passage_fade')));
-      final scripture = tester.renderObject<RenderParagraph>(
-        find.descendant(
-          of: find.byKey(const Key('memorize_passage_fade')),
-          matching: find.byType(RichText),
-        ),
-      );
-      final visibleLines = fade.height / scripture.preferredLineHeight;
-      expect(visibleLines, greaterThanOrEqualTo(5));
-      expect(visibleLines, lessThanOrEqualTo(6.2));
+  testWidgets('390x844 Memorize-first keeps generous Scripture height and Play above the fold', (
+    tester,
+  ) async {
+    const viewport = Size(390, 844);
+    await pumpSelah(tester, size: viewport, focusMode: FocusMode.memorizeFirst);
 
-      final play = tester.getSize(find.byKey(const Key('play_passage_button')));
-      expect(play.width, 68);
-      expect(play.height, 68);
-      expect(find.text('Ready'), findsOneWidget);
-      expect(find.textContaining('Loop 1 of ∞'), findsOneWidget);
-      expect(fullyAboveFold(tester, find.text('Ready'), viewport), isTrue);
-      expect(
-        fullyAboveFold(tester, find.byKey(const Key('play_passage_button')), viewport),
-        isTrue,
-      );
-    },
-  );
+    expect(find.text('Memorize this passage'), findsNothing);
+    expect(find.byKey(const Key('memorize_passage_fade')), findsOneWidget);
+    expect(scriptureCardShare(tester, viewport), greaterThanOrEqualTo(0.55));
+    expect(scriptureShare(tester, viewport), greaterThanOrEqualTo(0.40));
+    expect(
+      tester.getSize(find.byKey(const Key('scripture_reading_viewport'))).height,
+      greaterThan(tester.getSize(find.byKey(const Key('scripture_text_box'))).height * 0.55),
+    );
+
+    final fade = tester.getSize(find.byKey(const Key('memorize_passage_fade')));
+    final scripture = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.byKey(const Key('memorize_passage_fade')),
+        matching: find.byType(RichText),
+      ),
+    );
+    final visibleLines = fade.height / scripture.preferredLineHeight;
+    expect(visibleLines, greaterThanOrEqualTo(8));
+
+    final play = tester.getSize(find.byKey(const Key('play_passage_button')));
+    expect(play.width, 68);
+    expect(play.height, 68);
+    expect(find.text('Ready'), findsOneWidget);
+    expect(find.textContaining('Loop 1 of ∞'), findsOneWidget);
+    expect(fullyAboveFold(tester, find.text('Ready'), viewport), isTrue);
+    expect(fullyAboveFold(tester, find.byKey(const Key('play_passage_button')), viewport), isTrue);
+  });
 
   testWidgets('1440x900 Memorize-first lets a short passage shrink', (tester) async {
     const viewport = Size(1440, 900);
@@ -92,6 +124,9 @@ void main() {
 
     expect(find.byKey(const Key('memorize_passage_fade')), findsOneWidget);
     expect(fullyAboveFold(tester, find.byKey(const Key('play_passage_button')), viewport), isTrue);
+
+    final canvas = tester.getSize(find.byKey(const Key('scripture_text_box')));
+    expect(canvas.width, lessThanOrEqualTo(680));
   });
 
   testWidgets('1280x800 keeps Play above the fold and lets a short Memorize passage shrink', (
@@ -104,6 +139,10 @@ void main() {
       fullyAboveFold(tester, find.byKey(const Key('play_passage_button')), viewport),
       isTrue,
       reason: 'Play must remain above the 1280x800 fold',
+    );
+    expect(
+      tester.getSize(find.byKey(const Key('scripture_text_box'))).width,
+      lessThanOrEqualTo(680),
     );
 
     await tester.pumpWidget(
@@ -125,8 +164,38 @@ void main() {
     final fade = tester.getSize(find.byKey(const Key('memorize_passage_fade')));
     expect(
       fade.height,
-      lessThan(120),
-      reason: 'A short Memorize passage should shrink instead of reserving six empty lines',
+      lessThan(160),
+      reason: 'A short Memorize passage should shrink instead of reserving a tall empty canvas',
     );
+  });
+
+  testWidgets('844x390 landscape keeps Scripture visible without overflowing', (tester) async {
+    const viewport = Size(844, 390);
+    await pumpSelah(tester, size: viewport);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('scripture_reading_viewport')), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const Key('scripture_reading_viewport'))).height,
+      greaterThan(80),
+    );
+    expect(find.byKey(const Key('play_passage_button')), findsOneWidget);
+  });
+
+  testWidgets('Memorize panel survives a tight height shorter than one line', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 50,
+            width: 390,
+            child: MemorizePracticePanel(scriptureText: 'Love is patient, love is kind.'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('memorize_practice_panel')), findsOneWidget);
   });
 }

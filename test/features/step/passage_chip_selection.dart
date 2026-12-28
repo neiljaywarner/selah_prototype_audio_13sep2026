@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/application/chapter_player_notifier.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presentation/chapter_player_screen.dart';
 
+import 'open_passage_picker.dart';
+
 /// Indigo fill used when a passage chip is the loaded passage.
 const Color passageChipSelectedColor = Color(0xFF6366F1);
 
@@ -30,6 +32,7 @@ String passageChipSelectionReason(
 
 /// Scrolls the curated chip row until [label] is built and its center is on screen.
 Future<void> revealPassageChip(WidgetTester tester, String label) async {
+  await openPassagePicker(tester);
   final chip = find.byKey(Key('preset_chip_$label'));
   final row = find.byKey(const Key('passage_chip_row'));
 
@@ -45,17 +48,20 @@ Future<void> revealPassageChip(WidgetTester tester, String label) async {
         center.dy <= view.height - 8;
   }
 
-  if (row.evaluate().isNotEmpty) {
-    for (final step in const [Offset(-140, 0), Offset(140, 0)]) {
+  if (chip.evaluate().isNotEmpty) {
+    await tester.ensureVisible(chip);
+    await tester.pump();
+  } else if (row.evaluate().isNotEmpty) {
+    for (final step in const [Offset(0, -140), Offset(0, 140)]) {
       for (var i = 0; i < 16 && !chipCenterOnScreen(); i++) {
         await tester.drag(row, step);
         await tester.pump();
       }
     }
-  }
-  if (chip.evaluate().isNotEmpty) {
-    await tester.ensureVisible(chip);
-    await tester.pump();
+    if (chip.evaluate().isNotEmpty) {
+      await tester.ensureVisible(chip);
+      await tester.pump();
+    }
   }
 }
 

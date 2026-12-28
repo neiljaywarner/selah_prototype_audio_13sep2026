@@ -25,27 +25,21 @@ class FocusModeSwitcher extends ConsumerWidget {
       container: true,
       label: 'Focus Mode, ${mode.label}',
       child: Column(
-        key: compact
-            ? const Key('focus_mode_switcher')
-            : const Key('settings_focus_mode_switcher'),
+        key: compact ? const Key('focus_mode_switcher') : const Key('settings_focus_mode_switcher'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!compact) ...[
             const Text(
               'FOCUS MODE',
-              style: TextStyle(
-                fontSize: 11,
-                color: Color(0xFF6366F1),
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 11, color: Color(0xFF6366F1), fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
           ],
           Container(
-            padding: const EdgeInsets.all(3),
+            padding: EdgeInsets.all(compact ? 2 : 3),
             decoration: BoxDecoration(
               color: const Color(0xFF0F0E26),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(compact ? 10 : 12),
               border: Border.all(color: Colors.white12),
             ),
             child: Row(
@@ -54,27 +48,22 @@ class FocusModeSwitcher extends ConsumerWidget {
                   key: meditateKey,
                   label: FocusMode.meditateFirst.label,
                   selected: mode.isMeditateFirst,
-                  onTap: () => ref
-                      .read(focusModeProvider.notifier)
-                      .setMode(FocusMode.meditateFirst),
+                  onTap: () =>
+                      ref.read(focusModeProvider.notifier).setMode(FocusMode.meditateFirst),
                 ),
                 _FocusModeChip(
                   key: memorizeKey,
                   label: FocusMode.memorizeFirst.label,
                   selected: mode.isMemorizeFirst,
-                  onTap: () => ref
-                      .read(focusModeProvider.notifier)
-                      .setMode(FocusMode.memorizeFirst),
+                  onTap: () =>
+                      ref.read(focusModeProvider.notifier).setMode(FocusMode.memorizeFirst),
                 ),
               ],
             ),
           ),
           if (!compact) ...[
             const SizedBox(height: 6),
-            Text(
-              mode.description,
-              style: const TextStyle(fontSize: 11, color: Colors.white54),
-            ),
+            Text(mode.description, style: const TextStyle(fontSize: 11, color: Colors.white54)),
           ],
         ],
       ),
@@ -101,7 +90,7 @@ class _FocusModeChip extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 6),
           decoration: BoxDecoration(
             color: selected ? const Color(0xFF6366F1) : Colors.transparent,
             borderRadius: BorderRadius.circular(9),

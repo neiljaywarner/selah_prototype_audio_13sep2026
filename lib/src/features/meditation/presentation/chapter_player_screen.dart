@@ -64,8 +64,12 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
   late final TextEditingController _searchController;
   bool _showDebugLogs = false;
   bool _readAloudSheetOpen = false;
+  bool _passagePickerOpen = false;
+  bool _passagePickerCommitted = false;
+  ModalRoute<dynamic>? _passagePickerRoute;
   ScriptureTopic _selectedTopic = kDefaultMeditationTopics[0];
   List<ParsedBibleReference> _searchSuggestions = [];
+  final ValueNotifier<int> _passagePickerTick = ValueNotifier<int>(0);
   PlatformShareLinkHostState? _shareHost;
 
   @override
@@ -124,6 +128,8 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
     }
     notifier.presentSharedPassage(parsed);
     _searchController.text = parsed.canonical;
+    _passagePickerCommitted = true;
+    _closePassagePickerIfOpen();
     setState(() {});
   }
 
@@ -254,6 +260,8 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
     // Curated chips start the human narrator immediately. TTS still never auto-starts.
     unawaited(_playCuratedPassage(chapter));
     setState(() => _searchSuggestions = []);
+    _passagePickerCommitted = true;
+    _closePassagePickerIfOpen();
   }
 
   Future<void> _playCuratedPassage(ChapterInfo chapter) async {
@@ -301,6 +309,100 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
         .showSnackBar(SnackBar(content: Text(message), duration: const Duration(seconds: 2)));
   }
 
+  void _closePassagePickerIfOpen() {
+    unawaited(_dismissPassagePicker());
+  }
+
+  Future<void> _dismissPassagePicker() async {
+    final route = _passagePickerRoute;
+    if (!_passagePickerOpen || route == null || !route.isActive || !mounted) return;
+    final navigator = route.navigator;
+    if (navigator == null) return;
+    // Pop the picker itself. Waiting for [ModalRoute.popped] lets the next
+    // sheet animate in from the bottom instead of staying off-screen.
+    if (route.isCurrent) {
+      navigator.pop();
+    } else {
+      navigator.removeRoute(route);
+    }
+    await route.popped;
+  }
+
+  void _afterPassagePickerClosed(VoidCallback action) {
+    unawaited(() async {
+      await _dismissPassagePicker();
+      if (mounted) action();
+    }());
+  }
+
+  void _notifyPassagePicker() {
+    _passagePickerTick.value++;
+  }
+
+  Future<void> _openPassagePicker() async {
+    if (_passagePickerOpen) return;
+    _passagePickerOpen = true;
+    _passagePickerCommitted = false;
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF1E1B4B),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+          child: DraggableScrollableSheet(
+            key: const Key('passage_picker_sheet'),
+            expand: false,
+            initialChildSize: 0.74,
+            minChildSize: 0.46,
+            maxChildSize: 0.94,
+            builder: (context, scrollController) {
+              _passagePickerRoute = ModalRoute.of(sheetContext);
+              return ValueListenableBuilder<int>(
+                valueListenable: _passagePickerTick,
+                builder: (context, _, _) {
+                  return Consumer(
+                    builder: (context, sheetRef, _) {
+                      return _buildPassagePicker(
+                        sheetRef: sheetRef,
+                        sheetContext: sheetContext,
+                        scrollController: scrollController,
+                      );
+                    },
+                  );
+                },
+              );
+            },
+          ),
+        );
+      },
+    );
+    final committed = _passagePickerCommitted;
+    _passagePickerCommitted = false;
+    _passagePickerOpen = false;
+    _passagePickerRoute = null;
+    // A dismissed draft must not outrank the passage still on screen.
+    if (!committed && mounted) {
+      _restoreSearchFieldToDisplayedPassage();
+    }
+  }
+
+  void _restoreSearchFieldToDisplayedPassage() {
+    final playerState = ref.read(chapterPlayerProvider);
+    final displayed = PassageQuery.canonicalize(
+      playerState.currentChapter.displayTitle ?? playerState.currentChapter.reference,
+    );
+    if (_searchController.text == displayed) return;
+    _searchController.text = displayed;
+    if (_searchSuggestions.isNotEmpty) {
+      setState(() => _searchSuggestions = []);
+    }
+  }
+
   void _openMyPassages() {
     final saved = ref.read(userPreferencesProvider).myPassages;
     showModalBottomSheet<void>(
@@ -319,7 +421,9 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
         },
         onOpen: (query) {
           Navigator.of(ctx).pop();
-          _openIncomingShare(query);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _openIncomingShare(query);
+          });
         },
         onRemove: (query) async {
           await ref.read(userPreferencesProvider).removeMyPassage(query);
@@ -335,6 +439,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
     _shareHost?.removeListener(_onPlatformShareLink);
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
+    _passagePickerTick.dispose();
     super.dispose();
   }
 
@@ -348,6 +453,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
         setState(() => _searchSuggestions = []);
       }
     }
+    _notifyPassagePicker();
   }
 
   void _handleSearchSubmit(String query) {
@@ -355,6 +461,8 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
     if (raw.isEmpty) return;
 
     setState(() => _searchSuggestions = []);
+    _passagePickerCommitted = true;
+    _closePassagePickerIfOpen();
 
     if (raw.contains(':')) {
       unawaited(_preferEsvThenExistingVerseQuery(raw));
@@ -670,6 +778,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
         final refStr = '$name $chapter';
         _searchController.text = refStr;
         setState(() => _searchSuggestions = []);
+        _closePassagePickerIfOpen();
         _notePlayed(refStr);
         ref
             .read(chapterPlayerProvider.notifier)
@@ -823,7 +932,6 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
         _askBeforeReadAloud(next.currentChapter.reference);
       });
     });
-    final userPrefs = ref.watch(userPreferencesProvider);
     final remoteConfig = ref.watch(remoteConfigProvider);
     final showWip = ref.watch(workInProgressFeaturesProvider);
     final isFeatureVotingEnabled = remoteConfig.featureVotingEnabled || showWip;
@@ -835,25 +943,35 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0F0E26),
         elevation: 0,
+        toolbarHeight: compactPlayer ? 48 : 56,
+        titleSpacing: compactPlayer ? 12 : 16,
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: EdgeInsets.all(compactPlayer ? 6 : 8),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFFFBBF24)]),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.graphic_eq_rounded, color: Color(0xFF0F0E26), size: 20),
+              child: Icon(
+                Icons.graphic_eq_rounded,
+                color: const Color(0xFF0F0E26),
+                size: compactPlayer ? 16 : 20,
+              ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  Text(
                     'SELAH',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, letterSpacing: 1.2),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: compactPlayer ? 16 : 18,
+                      letterSpacing: 1.2,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
@@ -973,1063 +1091,1073 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
       ),
       body: SafeArea(
         maintainBottomViewPadding: true,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            compactPlayer ? 12 : 20,
-            compactPlayer ? 8 : 16,
-            compactPlayer ? 12 : 20,
-            56 + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              /* Optional Remote Config Announcement Banner */
-              if (remoteConfig.announcementBannerText.isNotEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF312E81), Color(0xFF1E1B4B)]),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFFBBF24).withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.campaign_rounded, color: Color(0xFFFBBF24), size: 20),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          remoteConfig.announcementBannerText,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w500,
-                          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final playerColumn = Column(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: compactPlayer ? double.infinity : 680),
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          compactPlayer ? 12 : 24,
+                          compactPlayer ? 6 : 12,
+                          compactPlayer ? 12 : 24,
+                          4,
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-
-              /* Search Bar & Browse Button */
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      style: const TextStyle(fontSize: 14),
-                      onSubmitted: _handleSearchSubmit,
-                      decoration: InputDecoration(
-                        hintText: 'Search Book & Chapter (e.g. Jn, Col 3, Ps 23)',
-                        filled: true,
-                        fillColor: const Color(0xFF1E1B4B),
-                        prefixIcon: const Icon(Icons.search, size: 20, color: Colors.indigo),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: () => _handleSearchSubmit(_searchController.text),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF6366F1),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                    ),
-                    child: const Text('Play', style: TextStyle(color: Colors.white)),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    onPressed: _openChapterPicker,
-                    icon: const Icon(Icons.menu_book_rounded, color: Color(0xFFFBBF24)),
-                    tooltip: 'Browse All 66 Books',
-                    style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFF1E1B4B),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      padding: const EdgeInsets.all(12),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  IconButton(
-                    key: const Key('save_current_passage'),
-                    onPressed: playerState.currentChapter.bookCode.isEmpty
-                        ? null
-                        : _saveCurrentToMyPassages,
-                    icon: const Icon(Icons.bookmark_add_outlined, color: Color(0xFFFBBF24)),
-                    tooltip: 'Save to My passages',
-                    style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFF1E1B4B),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      padding: const EdgeInsets.all(12),
-                    ),
-                  ),
-                ],
-              ),
-
-              /* Live Autocomplete Suggestions */
-              if (_searchSuggestions.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1E1B4B),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.indigo.withValues(alpha: 0.3)),
-                  ),
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: _searchSuggestions.map((suggestion) {
-                      return ActionChip(
-                        backgroundColor: const Color(0xFF0F0E26),
-                        side: const BorderSide(color: Color(0xFF6366F1)),
-                        label: Text(
-                          suggestion.displayName,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        onPressed: () {
-                          _searchController.text = suggestion.displayName;
-                          _handleSearchSubmit(suggestion.displayName);
-                        },
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 6),
-              const FocusModeSwitcher(compact: true),
-              const SizedBox(height: 6),
-
-              /* Featured Presets (or Topic Tabs if enabled) - Single-row horizontal scroll */
-              if (remoteConfig.enableTopicTabs) ...[
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    key: const Key('open_my_passages'),
-                    onPressed: _openMyPassages,
-                    icon: const Icon(Icons.bookmarks_outlined, size: 16, color: Color(0xFFFBBF24)),
-                    label: const Text(
-                      'My Passages',
-                      style: TextStyle(
-                        color: Color(0xFFFBBF24),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ),
-                TopicTabBar(
-                  topics: kDefaultMeditationTopics,
-                  selectedTopic: _selectedTopic,
-                  activeReference: playerState.currentChapter.reference,
-                  onTopicSelected: (topic) => setState(() => _selectedTopic = topic),
-                  onChapterSelected: (chapter) {
-                    _showSelectedPassage(chapter);
-                  },
-                ),
-              ] else
-                SizedBox(
-                  height: 38,
-                  child: Row(
-                    children: [
-                      TextButton.icon(
-                        key: const Key('open_my_passages'),
-                        onPressed: _openMyPassages,
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        icon: const Icon(
-                          Icons.bookmarks_outlined,
-                          size: 16,
-                          color: Color(0xFFFBBF24),
-                        ),
-                        label: const Text(
-                          'My Passages',
-                          style: TextStyle(
-                            color: Color(0xFFFBBF24),
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Builder(
-                          builder: (context) {
-                            final bookmarked = userPrefs.myPassages.map((p) => p.query).toList();
-                            final recent = userPrefs.recentPassages.map((p) => p.query).toList();
-                            final savedList = <String>[
-                              ...bookmarked,
-                              ...recent.where(
-                                (query) => !bookmarked.any(
-                                  (saved) => saved.toLowerCase() == query.toLowerCase(),
-                                ),
-                              ),
-                            ];
-                            final savedSet = bookmarked
-                                .map((s) => PassageQuery.canonicalize(s).toLowerCase())
-                                .toSet();
-                            String canon(String value) =>
-                                PassageQuery.canonicalize(value).toLowerCase();
-                            final allChips = <({String label, ChapterInfo? chapter, bool isSaved})>[
-                              ...kFeaturedChapters.map(
-                                (c) => (
-                                  label: c.displayTitle ?? c.reference,
-                                  chapter: c as ChapterInfo?,
-                                  isSaved:
-                                      savedSet.contains(canon(c.reference)) ||
-                                      savedSet.contains(canon(c.displayTitle ?? '')),
-                                ),
-                              ),
-                              ...savedList
-                                  .where(
-                                    (s) => !kFeaturedChapters.any(
-                                      (c) =>
-                                          canon(c.reference) == canon(s) ||
-                                          canon(c.displayTitle ?? '') == canon(s),
-                                    ),
-                                  )
-                                  .map(
-                                    (s) => (
-                                      label: s,
-                                      chapter: null as ChapterInfo?,
-                                      isSaved: bookmarked.any(
-                                        (saved) => saved.toLowerCase() == s.toLowerCase(),
-                                      ),
-                                    ),
-                                  ),
-                            ];
-
-                            return ListView.separated(
-                              key: const Key('passage_chip_row'),
-                              scrollDirection: Axis.horizontal,
-                              physics: const BouncingScrollPhysics(),
-                              itemCount: allChips.length + 2,
-                              separatorBuilder: (context, index) => const SizedBox(width: 8),
-                              itemBuilder: (context, index) {
-                                if (index == allChips.length) {
-                                  return _PresetChip(
-                                    label: '🌱 Popular',
-                                    icon: Icons.auto_awesome_rounded,
-                                    isSelected: false,
-                                    onTap: _openPopularPassagesModal,
-                                  );
-                                }
-                                if (index == allChips.length + 1) {
-                                  return _PresetChip(
-                                    label: '+ More (12)',
-                                    icon: Icons.library_books_rounded,
-                                    isSelected: false,
-                                    onTap: _openTestedPassagesModal,
-                                  );
-                                }
-                                final item = allChips[index];
-                                final isSelected = _passageChipIsSelected(
-                                  playerState.currentChapter,
-                                  item.label,
-                                );
-
-                                return _PresetChip(
-                                  label: item.label,
-                                  isSelected: isSelected,
-                                  isBookmarked: item.isSaved,
-                                  onTap: () {
-                                    if (item.chapter != null) {
-                                      _showSelectedPassage(item.chapter!);
-                                    } else {
-                                      final parsed = PassageShareLink.tryParse(item.label);
-                                      if (parsed != null && parsed.hasVerseRange) {
-                                        _openIncomingShare(parsed.canonical);
-                                      } else {
-                                        _handleSearchSubmit(item.label);
-                                      }
-                                    }
-                                  },
-                                );
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              SizedBox(height: compactPlayer ? 6 : 16),
-
-              /* Info Notice Banner */
-              if (playerState.infoNotice != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF6366F1).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF6366F1).withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline_rounded, color: Color(0xFFFBBF24), size: 18),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          playerState.infoNotice!,
-                          style: const TextStyle(fontSize: 12, color: Colors.white70),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              /* Error Notification Banner */
-              if (playerState.lastError != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.redAccent.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          playerState.lastError!,
-                          style: const TextStyle(fontSize: 12, color: Colors.redAccent),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              /* Main Player Display Card */
-              Container(
-                padding: EdgeInsets.all(compactPlayer ? 10 : 24),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1E1B4B).withValues(alpha: 0.8),
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x20000000), blurRadius: 20, spreadRadius: 4),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    // Audio Mode Badge & Translation Row
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        if (playerState.currentChapter.bookCode.isNotEmpty &&
-                            !playerState.readAloudPrompt)
-                          Flexible(
-                            child: Semantics(
-                              key: const Key('audio_mode_badge'),
-                              container: true,
-                              label: playerState.audioMode.semanticsLabel,
-                              excludeSemantics: true,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: playerState.audioMode.isNarrator
-                                      ? Colors.indigo.withValues(alpha: 0.4)
-                                      : const Color(0xFFFBBF24).withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: playerState.audioMode.isNarrator
-                                        ? const Color(0xFF6366F1)
-                                        : const Color(0xFFFBBF24),
-                                  ),
-                                ),
-                                child: Text(
-                                  playerState.audioMode.label,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: playerState.audioMode.isNarrator
-                                        ? Colors.white
-                                        : const Color(0xFFFBBF24),
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                ),
-                              ),
-                            ),
-                          ),
-                        const SizedBox(width: 6),
-                        if (policy.showApiBibleTranslations)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Translation Segmented Toggle (BSB, WEB, NIV)
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (remoteConfig.announcementBannerText.isNotEmpty) ...[
                               Container(
-                                padding: const EdgeInsets.all(2),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0F0E26),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.white12),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: policy.selectableTranslations.map((tr) {
-                                    final isSelected = playerState.activeTranslation == tr.code;
-                                    return GestureDetector(
-                                      onTap: () => notifier.setTranslation(tr.code),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 9,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isSelected
-                                              ? const Color(0xFF6366F1)
-                                              : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(8),
-                                        ),
-                                        child: Text(
-                                          tr.shortLabel,
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                            color: isSelected ? Colors.white : Colors.white54,
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  }).toList(),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              // Shuffle Translations Toggle Button
-                              Tooltip(
-                                message: playerState.shuffleTranslations
-                                    ? 'Translation Shuffle ON (Cycles BSB ↔ WEB ↔ NIV per repeat)'
-                                    : 'Turn on Translation Shuffle across repetitions',
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(10),
-                                    onTap: () => notifier.toggleShuffleTranslations(),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(5),
-                                      decoration: BoxDecoration(
-                                        color: playerState.shuffleTranslations
-                                            ? const Color(0xFFFBBF24).withValues(alpha: 0.25)
-                                            : const Color(0xFF0F0E26),
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: playerState.shuffleTranslations
-                                              ? const Color(0xFFFBBF24)
-                                              : Colors.white12,
-                                          width: playerState.shuffleTranslations ? 1.5 : 1.0,
-                                        ),
-                                      ),
-                                      child: Icon(
-                                        Icons.shuffle_rounded,
-                                        size: 16,
-                                        color: playerState.shuffleTranslations
-                                            ? const Color(0xFFFBBF24)
-                                            : Colors.white54,
-                                      ),
-                                    ),
+                                  gradient: const LinearGradient(
+                                    colors: [Color(0xFF312E81), Color(0xFF1E1B4B)],
                                   ),
-                                ),
-                              ),
-                            ],
-                          )
-                        else
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0F0E26),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.white12),
-                            ),
-                            child: const Text(
-                              'ESV',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    SizedBox(height: compactPlayer ? 6 : 16),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(
-                                playerState.currentChapter.reference,
-                                key: const Key('current_passage_reference'),
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.newsreader(
-                                  fontSize: compactPlayer ? 22 : 26,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFFFBBF24),
-                                ),
-                              ),
-                              if (_showsCuratedPill(playerState)) ...[
-                                const SizedBox(height: 4),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF064E3B).withValues(alpha: 0.6),
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: const Color(0xFF10B981).withValues(alpha: 0.5),
-                                      ),
-                                    ),
-                                    child: const Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(Icons.spa_rounded, color: Color(0xFF34D399), size: 12),
-                                        SizedBox(width: 4),
-                                        Text(
-                                          'Curated Selah Meditation',
-                                          style: TextStyle(
-                                            color: Color(0xFF6EE7B7),
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w600,
-                                            letterSpacing: 0.3,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          key: const Key('share_current_passage'),
-                          tooltip: 'Share this passage',
-                          onPressed: playerState.currentChapter.bookCode.isEmpty
-                              ? null
-                              : () => _shareReference(playerState.currentChapter.reference),
-                          icon: Icon(
-                            Icons.ios_share_rounded,
-                            color: playerState.currentChapter.bookCode.isEmpty
-                                ? Colors.white24
-                                : const Color(0xFFFBBF24),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: compactPlayer ? 8 : 16),
-
-                    // Scripture Text View with optional Karaoke Highlighting
-                    Container(
-                      key: const Key('scripture_text_box'),
-                      padding: EdgeInsets.all(compactPlayer ? 12 : 16),
-                      constraints: BoxConstraints(
-                        minHeight: compactPlayer && !focusMode.isMemorizeFirst ? 220 : 0,
-                        maxHeight: focusMode.isMemorizeFirst
-                            ? (compactPlayer ? 232 : 200)
-                            : (compactPlayer ? 232 : 150),
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0F0E26).withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: focusMode.isMemorizeFirst
-                          ? MemorizePracticePanel(
-                              scriptureText: playerState.currentChapter.textContent,
-                            )
-                          : _KaraokeTextDisplay(playerState: playerState),
-                    ),
-                    SizedBox(height: compactPlayer ? 6 : 10),
-
-                    // Visible Attribution Badge & Licensing Modal Trigger
-                    if (playerState.currentChapter.bookCode.isNotEmpty)
-                      Center(
-                        child: InkWell(
-                          key: const Key('player_attribution_button'),
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () => _openLicensingAttribution(playerState.translation),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  playerState.translation.isLicensed
-                                      ? Icons.verified_user_outlined
-                                      : Icons.public_rounded,
-                                  size: 13,
-                                  color: playerState.translation.isLicensed
-                                      ? const Color(0xFFFBBF24)
-                                      : Colors.white70,
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    playerState.translation.shortAttribution,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: playerState.translation.isLicensed
-                                          ? const Color(0xFFFBBF24)
-                                          : Colors.white70,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Icon(
-                                  Icons.chevron_right_rounded,
-                                  size: 14,
-                                  color: playerState.translation.isLicensed
-                                      ? const Color(0xFFFBBF24)
-                                      : Colors.white38,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    SizedBox(height: compactPlayer ? 4 : 12),
-
-                    // Progress Slider
-                    SliderTheme(
-                      data: SliderThemeData(
-                        activeTrackColor: const Color(0xFFFBBF24),
-                        inactiveTrackColor: Colors.white12,
-                        thumbColor: const Color(0xFFFBBF24),
-                        trackHeight: compactPlayer ? 3 : 4,
-                        overlayShape: SliderComponentShape.noOverlay,
-                        thumbShape: RoundSliderThumbShape(
-                          enabledThumbRadius: compactPlayer ? 5 : 6,
-                        ),
-                      ),
-                      child: Slider(
-                        min: 0,
-                        max: playerState.duration.inMilliseconds.toDouble() > 0
-                            ? playerState.duration.inMilliseconds.toDouble()
-                            : 1.0,
-                        value: playerState.position.inMilliseconds.toDouble().clamp(
-                          0.0,
-                          playerState.duration.inMilliseconds.toDouble() > 0
-                              ? playerState.duration.inMilliseconds.toDouble()
-                              : 1.0,
-                        ),
-                        onChanged: (val) => notifier.seek(Duration(milliseconds: val.toInt())),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            _formatDuration(playerState.position),
-                            style: const TextStyle(fontSize: 10, color: Colors.white54),
-                          ),
-                          Text(
-                            _formatDuration(playerState.duration),
-                            style: const TextStyle(fontSize: 10, color: Colors.white54),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(height: compactPlayer ? 6 : 14),
-
-                    // Status Pill & Repetition Loop Indicator
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: compactPlayer ? 6 : 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0F0E26),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: _BreathCadenceIndicator(
-                              isPausedInGap: playerState.isPausedInGap,
-                              isPlaying: playerState.isPlaying,
-                              isUserPaused: playerState.userPaused,
-                              gapSeconds: playerState.pauseGapSeconds,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          if (playerState.currentChapter.bookCode.isNotEmpty)
-                            GestureDetector(
-                              key: const Key('cycle_repetitions_chip'),
-                              onTap: () {
-                                final repsList = remoteConfig.parsedKnobOptions;
-                                final currentIdx = repsList.indexOf(playerState.repetitions);
-                                final nextReps = currentIdx >= 0
-                                    ? repsList[(currentIdx + 1) % repsList.length]
-                                    : repsList.first;
-                                notifier.setRepetitions(nextReps);
-                                AppLogger.logEvent('select_knob_value', {
-                                  'selected_repetitions': nextReps,
-                                  'knob_variant_group': repsList.length > 5
-                                      ? 'slider_1_to_25'
-                                      : 'curated_1_3_7_inf',
-                                  'source': 'player_screen_loop_chip',
-                                });
-                                final label = nextReps == -1
-                                    ? 'Continuous ∞ Loop'
-                                    : '${nextReps}x Repeat';
-                                ScaffoldMessenger.of(context).removeCurrentSnackBar();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Walking Repetitions: $label'),
-                                    duration: const Duration(seconds: 2),
-                                    backgroundColor: const Color(0xFF4338CA),
-                                  ),
-                                );
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFBBF24).withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: const Color(0xFFFBBF24).withValues(alpha: 0.4),
                                   ),
                                 ),
                                 child: Row(
-                                  mainAxisSize: MainAxisSize.min,
                                   children: [
                                     const Icon(
-                                      Icons.repeat_rounded,
+                                      Icons.campaign_rounded,
                                       color: Color(0xFFFBBF24),
-                                      size: 14,
+                                      size: 18,
                                     ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Loop ${playerState.currentIteration} of ${playerState.repetitions == -1 ? "∞" : playerState.repetitions}',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Color(0xFFFBBF24),
-                                        fontWeight: FontWeight.bold,
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        remoteConfig.announcementBannerText,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
+                              const SizedBox(height: 8),
+                            ],
+                            const FocusModeSwitcher(compact: true),
+                            const SizedBox(height: 8),
+                            _buildPassageSelector(playerState),
+                            if (playerState.infoNotice != null) ...[
+                              const SizedBox(height: 8),
+                              _buildNoticeBanner(
+                                icon: Icons.info_outline_rounded,
+                                iconColor: const Color(0xFFFBBF24),
+                                borderColor: const Color(0xFF6366F1),
+                                textColor: Colors.white70,
+                                message: playerState.infoNotice!,
+                              ),
+                            ],
+                            if (playerState.lastError != null) ...[
+                              const SizedBox(height: 8),
+                              _buildNoticeBanner(
+                                icon: Icons.warning_amber_rounded,
+                                iconColor: Colors.redAccent,
+                                borderColor: Colors.redAccent,
+                                textColor: Colors.redAccent,
+                                message: playerState.lastError!,
+                              ),
+                            ],
+                            const SizedBox(height: 8),
+                            Expanded(
+                              child: _buildScriptureCanvas(
+                                playerState: playerState,
+                                focusMode: focusMode,
+                                compactPlayer: compactPlayer,
+                                policy: policy,
+                                notifier: notifier,
+                              ),
                             ),
-                        ],
+                            if (_showDebugLogs) _buildDebugConsole(playerState),
+                          ],
+                        ),
                       ),
                     ),
-                    SizedBox(height: compactPlayer ? 8 : 18),
+                  ),
+                ),
+              ],
+            );
+            // Landscape and other short windows cannot fit the fixed chrome,
+            // a usable Scripture viewport, and the docked player at once.
+            const shortBodyHeight = 420.0;
+            if (constraints.maxHeight < shortBodyHeight) {
+              return SingleChildScrollView(
+                child: SizedBox(height: shortBodyHeight, child: playerColumn),
+              );
+            }
+            return playerColumn;
+          },
+        ),
+      ),
+      // Keep playback above snackbars so Play stays tappable after a save.
+      bottomNavigationBar: _buildDockedPlayerBar(
+        playerState: playerState,
+        notifier: notifier,
+        remoteConfig: remoteConfig,
+        compactPlayer: compactPlayer,
+      ),
+    );
+  }
 
-                    // Play / Pause & Sleep / Speed Controls
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // Paced meditation speed button
-                        GestureDetector(
-                          onTap: () {
-                            final current = playerState.playbackSpeed;
-                            final next = current == 0.75
-                                ? 0.85
-                                : current == 0.85
-                                ? 1.0
-                                : current == 1.0
-                                ? 1.1
-                                : 0.75;
-                            notifier.setPlaybackSpeed(next);
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF1E1B4B),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: playerState.playbackSpeed != 1.0
-                                    ? const Color(0xFFFBBF24)
-                                    : Colors.white12,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.speed_rounded,
-                                  size: 14,
-                                  color: playerState.playbackSpeed != 1.0
-                                      ? const Color(0xFFFBBF24)
-                                      : Colors.white70,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${playerState.playbackSpeed}x',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: playerState.playbackSpeed != 1.0
-                                        ? const Color(0xFFFBBF24)
-                                        : Colors.white70,
-                                  ),
-                                ),
-                              ],
-                            ),
+  Widget _buildNoticeBanner({
+    required IconData icon,
+    required Color iconColor,
+    required Color borderColor,
+    required Color textColor,
+    required String message,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: borderColor.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: iconColor, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(message, style: TextStyle(fontSize: 12, color: textColor)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPassageSelector(ChapterPlayerState playerState) {
+    final reference =
+        playerState.currentChapter.displayTitle ?? playerState.currentChapter.reference;
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: 'Change passage, $reference',
+            child: Material(
+              color: const Color(0xFF1E1B4B),
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                key: const Key('open_passage_picker'),
+                borderRadius: BorderRadius.circular(14),
+                onTap: _openPassagePicker,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.search_rounded, size: 18, color: Color(0xFF818CF8)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          reference.isEmpty ? 'Choose a passage' : reference,
+                          key: const Key('current_passage_reference'),
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.newsreader(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFFFBBF24),
                           ),
                         ),
-
-                        const SizedBox(width: 24),
-
-                        // Center Play / Pause. A broken link has no passage, so the
-                        // circle is muted instead of the gold play control.
-                        playerState.isLoading
-                            ? Semantics(
-                                label: 'Loading passage',
-                                child: const CircularProgressIndicator(color: Color(0xFFFBBF24)),
-                              )
-                            : Semantics(
-                                button: true,
-                                enabled: playerState.currentChapter.bookCode.isNotEmpty,
-                                identifier: 'play_passage_button',
-                                label: playerState.isPlaying ? 'Pause passage' : 'Play passage',
-                                child: GestureDetector(
-                                  key: const Key('play_passage_button'),
-                                  onTap: playerState.currentChapter.bookCode.isEmpty
-                                      ? null
-                                      : () {
-                                          if (!playerState.isPlaying) {
-                                            final query = resolvePassageToSave(
-                                              fieldText: _searchController.text,
-                                              chapter: playerState.currentChapter,
-                                              activeExcerpt: playerState.activeExcerpt,
-                                            );
-                                            final already = ref
-                                                .read(userPreferencesProvider)
-                                                .lastPlayedQuery;
-                                            if (already?.toLowerCase() != query.toLowerCase()) {
-                                              _notePlayed(query);
-                                            }
-                                          }
-                                          notifier.togglePlayPause();
-                                        },
-                                  child: Container(
-                                    width: 68,
-                                    height: 68,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: playerState.currentChapter.bookCode.isEmpty
-                                          ? const Color(0xFF3A3658)
-                                          : null,
-                                      gradient: playerState.currentChapter.bookCode.isEmpty
-                                          ? null
-                                          : const LinearGradient(
-                                              colors: [Color(0xFFFBBF24), Color(0xFFF59E0B)],
-                                            ),
-                                      boxShadow: playerState.currentChapter.bookCode.isEmpty
-                                          ? null
-                                          : const [
-                                              BoxShadow(
-                                                color: Color(0x40FBBF24),
-                                                blurRadius: 16,
-                                                spreadRadius: 2,
-                                              ),
-                                            ],
-                                    ),
-                                    child: Icon(
-                                      playerState.isPlaying
-                                          ? Icons.pause_rounded
-                                          : Icons.play_arrow_rounded,
-                                      size: 38,
-                                      color: playerState.currentChapter.bookCode.isEmpty
-                                          ? Colors.white38
-                                          : Colors.black,
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                        const SizedBox(width: 24),
-
-                        // Sleep Timer button
-                        GestureDetector(
-                          onTap: () => _openSleepTimerModal(playerState, notifier),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF1E1B4B),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: playerState.isSleepTimerActive
-                                    ? const Color(0xFFFBBF24)
-                                    : Colors.white12,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  playerState.isSleepTimerActive
-                                      ? Icons.bedtime_rounded
-                                      : Icons.bedtime_outlined,
-                                  size: 14,
-                                  color: playerState.isSleepTimerActive
-                                      ? const Color(0xFFFBBF24)
-                                      : Colors.white70,
-                                ),
-                                if (playerState.isSleepTimerActive) ...[
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '${playerState.sleepTimerMinutes}m',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFFFBBF24),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Text(
+                        'Change',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white54,
                         ),
-                      ],
+                      ),
+                      const Icon(Icons.expand_more_rounded, size: 18, color: Colors.white54),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        IconButton(
+          key: const Key('save_current_passage'),
+          onPressed: playerState.currentChapter.bookCode.isEmpty ? null : _saveCurrentToMyPassages,
+          icon: const Icon(Icons.bookmark_add_outlined, color: Color(0xFFFBBF24)),
+          tooltip: 'Save to My passages',
+          style: IconButton.styleFrom(
+            backgroundColor: const Color(0xFF1E1B4B),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            padding: const EdgeInsets.all(10),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildScriptureCanvas({
+    required ChapterPlayerState playerState,
+    required FocusMode focusMode,
+    required bool compactPlayer,
+    required EsvPassagePolicy policy,
+    required ChapterPlayerNotifier notifier,
+  }) {
+    return Container(
+      key: const Key('scripture_text_box'),
+      padding: EdgeInsets.fromLTRB(
+        compactPlayer ? 14 : 20,
+        compactPlayer ? 8 : 16,
+        compactPlayer ? 14 : 20,
+        compactPlayer ? 6 : 12,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1B4B).withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              if (playerState.currentChapter.bookCode.isNotEmpty && !playerState.readAloudPrompt)
+                Semantics(
+                  key: const Key('audio_mode_badge'),
+                  container: true,
+                  label: playerState.audioMode.semanticsLabel,
+                  excludeSemantics: true,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: playerState.audioMode.isNarrator
+                          ? Colors.indigo.withValues(alpha: 0.4)
+                          : const Color(0xFFFBBF24).withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: playerState.audioMode.isNarrator
+                            ? const Color(0xFF6366F1)
+                            : const Color(0xFFFBBF24),
+                      ),
+                    ),
+                    child: Text(
+                      playerState.audioMode.label,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: playerState.audioMode.isNarrator
+                            ? Colors.white
+                            : const Color(0xFFFBBF24),
+                      ),
+                      maxLines: 1,
+                    ),
+                  ),
+                ),
+              const Spacer(),
+              if (!compactPlayer && policy.showApiBibleTranslations)
+                _buildTranslationToggle(playerState, notifier, policy)
+              else if (!policy.showApiBibleTranslations)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F0E26),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  child: const Text(
+                    'ESV',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (compactPlayer && policy.showApiBibleTranslations) ...[
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerRight,
+              child: _buildTranslationToggle(playerState, notifier, policy),
+            ),
+          ],
+          if (_showsCuratedPill(playerState)) ...[
+            const SizedBox(height: 6),
+            const Text(
+              'Curated Selah Meditation',
+              style: TextStyle(
+                color: Color(0xFF6EE7B7),
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.3,
+              ),
+            ),
+          ],
+          SizedBox(height: compactPlayer ? 4 : 8),
+          Expanded(
+            child: KeyedSubtree(
+              key: const Key('scripture_reading_viewport'),
+              child: focusMode.isMemorizeFirst
+                  ? MemorizePracticePanel(scriptureText: playerState.currentChapter.textContent)
+                  : _KaraokeTextDisplay(playerState: playerState),
+            ),
+          ),
+          if (playerState.currentChapter.bookCode.isNotEmpty)
+            InkWell(
+              key: const Key('player_attribution_button'),
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => _openLicensingAttribution(playerState.translation),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      playerState.translation.isLicensed
+                          ? Icons.verified_user_outlined
+                          : Icons.public_rounded,
+                      size: 13,
+                      color: playerState.translation.isLicensed
+                          ? const Color(0xFFFBBF24)
+                          : Colors.white70,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        playerState.translation.shortAttribution,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: playerState.translation.isLicensed
+                              ? const Color(0xFFFBBF24)
+                              : Colors.white70,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 14,
+                      color: playerState.translation.isLicensed
+                          ? const Color(0xFFFBBF24)
+                          : Colors.white38,
                     ),
                   ],
                 ),
               ),
+            ),
+          if (!ref.watch(esvPassagePolicyProvider).useEsvForPassages &&
+              playerState.activeTranslation != BibleTranslation.esv.code)
+            PassageTimingFeedbackBar(
+              key: const Key('passage_timing_feedback_bar'),
+              passageTitle:
+                  playerState.currentChapter.displayTitle ?? playerState.currentChapter.reference,
+              translationCode: playerState.activeTranslation,
+              hasTimestamps: playerState.hasTimestamps,
+            ),
+        ],
+      ),
+    );
+  }
 
-              const SizedBox(height: 6),
-
-              /* Passage Timing & Quality Feedback Bar (Issue #95 / #119) */
-              if (!ref.watch(esvPassagePolicyProvider).useEsvForPassages &&
-                  playerState.activeTranslation != BibleTranslation.esv.code)
-                PassageTimingFeedbackBar(
-                  key: const Key('passage_timing_feedback_bar'),
-                  passageTitle:
-                      playerState.currentChapter.displayTitle ??
-                      playerState.currentChapter.reference,
-                  translationCode: playerState.activeTranslation,
-                  hasTimestamps: playerState.hasTimestamps,
-                ),
-
-              /* Live Diagnostic Log Console Drawer */
-              if (_showDebugLogs) ...[
-                const SizedBox(height: 20),
-                Container(
-                  padding: const EdgeInsets.all(14),
+  Widget _buildTranslationToggle(
+    ChapterPlayerState playerState,
+    ChapterPlayerNotifier notifier,
+    EsvPassagePolicy policy,
+  ) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0F0E26),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: policy.selectableTranslations.map((tr) {
+              final isSelected = playerState.activeTranslation == tr.code;
+              return GestureDetector(
+                onTap: () => notifier.setTranslation(tr.code),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF09081A),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.indigo.withValues(alpha: 0.4)),
+                    color: isSelected ? const Color(0xFF6366F1) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Row(
+                  child: Text(
+                    tr.shortLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: isSelected ? Colors.white : Colors.white54,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Tooltip(
+          message: playerState.shuffleTranslations
+              ? 'Translation Shuffle ON (Cycles BSB ↔ WEB ↔ NIV per repeat)'
+              : 'Turn on Translation Shuffle across repetitions',
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => notifier.toggleShuffleTranslations(),
+              child: Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: playerState.shuffleTranslations
+                      ? const Color(0xFFFBBF24).withValues(alpha: 0.25)
+                      : const Color(0xFF0F0E26),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: playerState.shuffleTranslations
+                        ? const Color(0xFFFBBF24)
+                        : Colors.white12,
+                    width: playerState.shuffleTranslations ? 1.5 : 1.0,
+                  ),
+                ),
+                child: Icon(
+                  Icons.shuffle_rounded,
+                  size: 16,
+                  color: playerState.shuffleTranslations ? const Color(0xFFFBBF24) : Colors.white54,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPassagePicker({
+    required WidgetRef sheetRef,
+    required BuildContext sheetContext,
+    required ScrollController scrollController,
+  }) {
+    final playerState = sheetRef.watch(chapterPlayerProvider);
+    final userPrefs = sheetRef.watch(userPreferencesProvider);
+    final remoteConfig = sheetRef.watch(remoteConfigProvider);
+
+    return SafeArea(
+      child: ListView(
+        controller: scrollController,
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+        children: [
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white24,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Choose a passage',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Close passage picker',
+                onPressed: () => Navigator.of(sheetContext).pop(),
+                icon: const Icon(Icons.close_rounded, color: Colors.white54),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('passage_search_field'),
+                  controller: _searchController,
+                  style: const TextStyle(fontSize: 14),
+                  onSubmitted: _handleSearchSubmit,
+                  decoration: InputDecoration(
+                    hintText: 'Search Book & Chapter (e.g. Jn, Col 3, Ps 23)',
+                    filled: true,
+                    fillColor: const Color(0xFF0F0E26),
+                    prefixIcon: const Icon(Icons.search, size: 20, color: Colors.indigo),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                onPressed: () => _handleSearchSubmit(_searchController.text),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF6366F1),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                ),
+                child: const Text('Play', style: TextStyle(color: Colors.white)),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                onPressed: _openChapterPicker,
+                icon: const Icon(Icons.menu_book_rounded, color: Color(0xFFFBBF24)),
+                tooltip: 'Browse All 66 Books',
+                style: IconButton.styleFrom(
+                  backgroundColor: const Color(0xFF0F0E26),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  padding: const EdgeInsets.all(12),
+                ),
+              ),
+            ],
+          ),
+          if (_searchSuggestions.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: _searchSuggestions.map((suggestion) {
+                return ActionChip(
+                  backgroundColor: const Color(0xFF0F0E26),
+                  side: const BorderSide(color: Color(0xFF6366F1)),
+                  label: Text(
+                    suggestion.displayName,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  onPressed: () {
+                    _searchController.text = suggestion.displayName;
+                    _handleSearchSubmit(suggestion.displayName);
+                  },
+                );
+              }).toList(),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('open_my_passages'),
+              onPressed: () => _afterPassagePickerClosed(_openMyPassages),
+              icon: const Icon(Icons.bookmarks_outlined, size: 16, color: Color(0xFFFBBF24)),
+              label: const Text(
+                'My Passages',
+                style: TextStyle(
+                  color: Color(0xFFFBBF24),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (remoteConfig.enableTopicTabs)
+            TopicTabBar(
+              topics: kDefaultMeditationTopics,
+              selectedTopic: _selectedTopic,
+              activeReference: playerState.currentChapter.reference,
+              onTopicSelected: (topic) {
+                setState(() => _selectedTopic = topic);
+                _notifyPassagePicker();
+              },
+              onChapterSelected: _showSelectedPassage,
+            )
+          else
+            _buildPassageChipWrap(playerState: playerState, userPrefs: userPrefs),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPassageChipWrap({
+    required ChapterPlayerState playerState,
+    required UserPreferences userPrefs,
+  }) {
+    final bookmarked = userPrefs.myPassages.map((p) => p.query).toList();
+    final recent = userPrefs.recentPassages.map((p) => p.query).toList();
+    final savedList = <String>[
+      ...bookmarked,
+      ...recent.where(
+        (query) => !bookmarked.any((saved) => saved.toLowerCase() == query.toLowerCase()),
+      ),
+    ];
+    final savedSet = bookmarked.map((s) => PassageQuery.canonicalize(s).toLowerCase()).toSet();
+    String canon(String value) => PassageQuery.canonicalize(value).toLowerCase();
+    final allChips = <({String label, ChapterInfo? chapter, bool isSaved})>[
+      ...kFeaturedChapters.map(
+        (c) => (
+          label: c.displayTitle ?? c.reference,
+          chapter: c as ChapterInfo?,
+          isSaved:
+              savedSet.contains(canon(c.reference)) ||
+              savedSet.contains(canon(c.displayTitle ?? '')),
+        ),
+      ),
+      ...savedList
+          .where(
+            (s) => !kFeaturedChapters.any(
+              (c) => canon(c.reference) == canon(s) || canon(c.displayTitle ?? '') == canon(s),
+            ),
+          )
+          .map(
+            (s) => (
+              label: s,
+              chapter: null as ChapterInfo?,
+              isSaved: bookmarked.any((saved) => saved.toLowerCase() == s.toLowerCase()),
+            ),
+          ),
+    ];
+
+    return Wrap(
+      key: const Key('passage_chip_row'),
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final item in allChips)
+          _PresetChip(
+            label: item.label,
+            isSelected: _passageChipIsSelected(playerState.currentChapter, item.label),
+            isBookmarked: item.isSaved,
+            onTap: () {
+              if (item.chapter != null) {
+                _showSelectedPassage(item.chapter!);
+              } else {
+                final parsed = PassageShareLink.tryParse(item.label);
+                if (parsed != null && parsed.hasVerseRange) {
+                  _openIncomingShare(parsed.canonical);
+                } else {
+                  _handleSearchSubmit(item.label);
+                }
+              }
+            },
+          ),
+        _PresetChip(
+          label: '🌱 Popular',
+          icon: Icons.auto_awesome_rounded,
+          isSelected: false,
+          onTap: () {
+            _afterPassagePickerClosed(_openPopularPassagesModal);
+          },
+        ),
+        _PresetChip(
+          label: '+ More (12)',
+          icon: Icons.library_books_rounded,
+          isSelected: false,
+          onTap: () {
+            _afterPassagePickerClosed(_openTestedPassagesModal);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDockedPlayerBar({
+    required ChapterPlayerState playerState,
+    required ChapterPlayerNotifier notifier,
+    required SelahRemoteConfig remoteConfig,
+    required bool compactPlayer,
+  }) {
+    return Material(
+      key: const Key('docked_player_bar'),
+      color: const Color(0xFF12102A),
+      elevation: 12,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(12, 6, 12, 8 + MediaQuery.paddingOf(context).bottom),
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: compactPlayer ? double.infinity : 680),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (MediaQuery.sizeOf(context).height >= 500) ...[
+                  SliderTheme(
+                    data: SliderThemeData(
+                      activeTrackColor: const Color(0xFFFBBF24),
+                      inactiveTrackColor: Colors.white12,
+                      thumbColor: const Color(0xFFFBBF24),
+                      trackHeight: 3,
+                      overlayShape: SliderComponentShape.noOverlay,
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                    ),
+                    child: Slider(
+                      min: 0,
+                      max: playerState.duration.inMilliseconds.toDouble() > 0
+                          ? playerState.duration.inMilliseconds.toDouble()
+                          : 1.0,
+                      value: playerState.position.inMilliseconds.toDouble().clamp(
+                        0.0,
+                        playerState.duration.inMilliseconds.toDouble() > 0
+                            ? playerState.duration.inMilliseconds.toDouble()
+                            : 1.0,
+                      ),
+                      onChanged: (val) => notifier.seek(Duration(milliseconds: val.toInt())),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          _formatDuration(playerState.position),
+                          style: const TextStyle(fontSize: 10, color: Colors.white54),
+                        ),
+                        Text(
+                          _formatDuration(playerState.duration),
+                          style: const TextStyle(fontSize: 10, color: Colors.white54),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: _BreathCadenceIndicator(
+                        isPausedInGap: playerState.isPausedInGap,
+                        isPlaying: playerState.isPlaying,
+                        isUserPaused: playerState.userPaused,
+                        gapSeconds: playerState.pauseGapSeconds,
+                      ),
+                    ),
+                    if (playerState.currentChapter.bookCode.isNotEmpty)
+                      GestureDetector(
+                        key: const Key('cycle_repetitions_chip'),
+                        onTap: () {
+                          final repsList = remoteConfig.parsedKnobOptions;
+                          final currentIdx = repsList.indexOf(playerState.repetitions);
+                          final nextReps = currentIdx >= 0
+                              ? repsList[(currentIdx + 1) % repsList.length]
+                              : repsList.first;
+                          notifier.setRepetitions(nextReps);
+                          AppLogger.logEvent('select_knob_value', {
+                            'selected_repetitions': nextReps,
+                            'knob_variant_group': repsList.length > 5
+                                ? 'slider_1_to_25'
+                                : 'curated_1_3_7_inf',
+                            'source': 'player_screen_loop_chip',
+                          });
+                          final label = nextReps == -1
+                              ? 'Continuous ∞ Loop'
+                              : '${nextReps}x Repeat';
+                          ScaffoldMessenger.of(context).removeCurrentSnackBar();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Walking Repetitions: $label'),
+                              duration: const Duration(seconds: 2),
+                              backgroundColor: const Color(0xFF4338CA),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFBBF24).withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFFFBBF24).withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.terminal, color: Colors.greenAccent, size: 18),
-                              SizedBox(width: 8),
+                              const Icon(Icons.repeat_rounded, color: Color(0xFFFBBF24), size: 14),
+                              const SizedBox(width: 4),
                               Text(
-                                'Diagnostic Console',
-                                style: TextStyle(
-                                  color: Colors.greenAccent,
-                                  fontSize: 13,
+                                'Loop ${playerState.currentIteration} of ${playerState.repetitions == -1 ? "∞" : playerState.repetitions}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFFFBBF24),
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ],
                           ),
-                          TextButton.icon(
-                            onPressed: () {
-                              final report = AppLogger.exportDiagnosticReport(
-                                activeTranslation: playerState.activeTranslation,
-                                currentChapter: playerState.currentChapter.reference,
-                                audioMode: playerState.audioMode.name,
-                              );
-                              Clipboard.setData(ClipboardData(text: report));
-                              AppLogger.logEvent('export_diagnostic_logs', {
-                                'chapter': playerState.currentChapter.reference,
-                                'translation': playerState.activeTranslation,
-                              });
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Sanitized diagnostic logs copied to clipboard & logged.',
-                                  ),
-                                ),
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.copy_rounded,
-                              size: 14,
-                              color: Color(0xFFFBBF24),
-                            ),
-                            label: const Text(
-                              'Copy / Send Logs',
-                              style: TextStyle(fontSize: 11, color: Color(0xFFFBBF24)),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _compactAudioChip(
+                      key: const Key('playback_speed_button'),
+                      onTap: () {
+                        final current = playerState.playbackSpeed;
+                        final next = current == 0.75
+                            ? 0.85
+                            : current == 0.85
+                            ? 1.0
+                            : current == 1.0
+                            ? 1.1
+                            : 0.75;
+                        notifier.setPlaybackSpeed(next);
+                      },
+                      highlighted: playerState.playbackSpeed != 1.0,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.speed_rounded,
+                            size: 14,
+                            color: playerState.playbackSpeed != 1.0
+                                ? const Color(0xFFFBBF24)
+                                : Colors.white70,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${playerState.playbackSpeed}x',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: playerState.playbackSpeed != 1.0
+                                  ? const Color(0xFFFBBF24)
+                                  : Colors.white70,
                             ),
                           ),
                         ],
                       ),
-                      const Divider(color: Colors.white12),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Target Audio ID: ${playerState.translation.audioBibleId}',
-                        style: const TextStyle(fontSize: 10, color: Colors.white54),
-                      ),
-                      Text(
-                        'Audio Stream: ${playerState.currentChapter.audioStreamUrl.isEmpty ? "(Dynamic via API.Bible)" : "Configured (S3 Presigned)"}',
-                        style: const TextStyle(fontSize: 10, color: Colors.white54),
-                      ),
-                      if (playerState.translation.isLicensed) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          'Licensing: ${playerState.translation.fullName} (FUMS active)',
-                          style: const TextStyle(fontSize: 10, color: Color(0xFFFBBF24)),
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 150,
-                        child: ListView.builder(
-                          itemCount: AppLogger.logs.length,
-                          itemBuilder: (ctx, idx) {
-                            final log = AppLogger.logs[idx];
-                            final isErr = log.contains('🔴');
-                            return Text(
-                              log,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontFamily: 'monospace',
-                                color: isErr ? Colors.redAccent : Colors.white70,
+                    ),
+                    const SizedBox(width: 16),
+                    playerState.isLoading
+                        ? Semantics(
+                            label: 'Loading passage',
+                            child: const CircularProgressIndicator(color: Color(0xFFFBBF24)),
+                          )
+                        : Semantics(
+                            button: true,
+                            enabled: playerState.currentChapter.bookCode.isNotEmpty,
+                            identifier: 'play_passage_button',
+                            label: playerState.isPlaying ? 'Pause passage' : 'Play passage',
+                            child: GestureDetector(
+                              key: const Key('play_passage_button'),
+                              onTap: playerState.currentChapter.bookCode.isEmpty
+                                  ? null
+                                  : () {
+                                      if (!playerState.isPlaying) {
+                                        final query = resolvePassageToSave(
+                                          fieldText: _searchController.text,
+                                          chapter: playerState.currentChapter,
+                                          activeExcerpt: playerState.activeExcerpt,
+                                        );
+                                        final already = ref
+                                            .read(userPreferencesProvider)
+                                            .lastPlayedQuery;
+                                        if (already?.toLowerCase() != query.toLowerCase()) {
+                                          _notePlayed(query);
+                                        }
+                                      }
+                                      notifier.togglePlayPause();
+                                    },
+                              child: Container(
+                                width: 68,
+                                height: 68,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: playerState.currentChapter.bookCode.isEmpty
+                                      ? const Color(0xFF3A3658)
+                                      : null,
+                                  gradient: playerState.currentChapter.bookCode.isEmpty
+                                      ? null
+                                      : const LinearGradient(
+                                          colors: [Color(0xFFFBBF24), Color(0xFFF59E0B)],
+                                        ),
+                                  boxShadow: playerState.currentChapter.bookCode.isEmpty
+                                      ? null
+                                      : const [
+                                          BoxShadow(
+                                            color: Color(0x40FBBF24),
+                                            blurRadius: 16,
+                                            spreadRadius: 2,
+                                          ),
+                                        ],
+                                ),
+                                child: Icon(
+                                  playerState.isPlaying
+                                      ? Icons.pause_rounded
+                                      : Icons.play_arrow_rounded,
+                                  size: 38,
+                                  color: playerState.currentChapter.bookCode.isEmpty
+                                      ? Colors.white38
+                                      : Colors.black,
+                                ),
                               ),
-                            );
-                          },
-                        ),
+                            ),
+                          ),
+                    const SizedBox(width: 16),
+                    _compactAudioChip(
+                      key: const Key('sleep_timer_button'),
+                      onTap: () => _openSleepTimerModal(playerState, notifier),
+                      highlighted: playerState.isSleepTimerActive,
+                      child: Row(
+                        children: [
+                          Icon(
+                            playerState.isSleepTimerActive
+                                ? Icons.bedtime_rounded
+                                : Icons.bedtime_outlined,
+                            size: 16,
+                            color: playerState.isSleepTimerActive
+                                ? const Color(0xFFFBBF24)
+                                : Colors.white70,
+                          ),
+                          if (playerState.isSleepTimerActive) ...[
+                            const SizedBox(width: 4),
+                            Text(
+                              '${playerState.sleepTimerMinutes}m',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFFFBBF24),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                    ],
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      key: const Key('share_current_passage'),
+                      tooltip: 'Share this passage',
+                      onPressed: playerState.currentChapter.bookCode.isEmpty
+                          ? null
+                          : () => _shareReference(playerState.currentChapter.reference),
+                      icon: Icon(
+                        Icons.ios_share_rounded,
+                        color: playerState.currentChapter.bookCode.isEmpty
+                            ? Colors.white24
+                            : const Color(0xFFFBBF24),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _compactAudioChip({
+    required Key key,
+    required VoidCallback onTap,
+    required bool highlighted,
+    required Widget child,
+  }) {
+    return GestureDetector(
+      key: key,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1E1B4B),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: highlighted ? const Color(0xFFFBBF24) : Colors.white12),
+        ),
+        child: child,
+      ),
+    );
+  }
+
+  Widget _buildDebugConsole(ChapterPlayerState playerState) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Container(
+        height: 140,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF09081A),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.indigo.withValues(alpha: 0.4)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.terminal, color: Colors.greenAccent, size: 18),
+                    SizedBox(width: 8),
+                    Text(
+                      'Diagnostic Console',
+                      style: TextStyle(
+                        color: Colors.greenAccent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                TextButton.icon(
+                  onPressed: () {
+                    final report = AppLogger.exportDiagnosticReport(
+                      activeTranslation: playerState.activeTranslation,
+                      currentChapter: playerState.currentChapter.reference,
+                      audioMode: playerState.audioMode.name,
+                    );
+                    Clipboard.setData(ClipboardData(text: report));
+                    AppLogger.logEvent('export_diagnostic_logs', {
+                      'chapter': playerState.currentChapter.reference,
+                      'translation': playerState.activeTranslation,
+                    });
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Sanitized diagnostic logs copied to clipboard & logged.'),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.copy_rounded, size: 14, color: Color(0xFFFBBF24)),
+                  label: const Text(
+                    'Copy / Send Logs',
+                    style: TextStyle(fontSize: 11, color: Color(0xFFFBBF24)),
                   ),
                 ),
               ],
-            ],
-          ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: AppLogger.logs.length,
+                itemBuilder: (ctx, idx) {
+                  final log = AppLogger.logs[idx];
+                  final isErr = log.contains('🔴');
+                  return Text(
+                    log,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontFamily: 'monospace',
+                      color: isErr ? Colors.redAccent : Colors.white70,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -2082,7 +2210,7 @@ class _PresetChip extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
               color: isSelected ? const Color(0xFF6366F1) : const Color(0xFF1E1B4B),
               borderRadius: BorderRadius.circular(12),
@@ -2190,6 +2318,13 @@ class _KaraokeTextDisplayState extends State<_KaraokeTextDisplay> {
     final text = widget.playerState.currentChapter.textContent as String;
     Widget content;
 
+    final compact = MediaQuery.sizeOf(context).width <= 430;
+    final scriptureStyle = GoogleFonts.newsreader(
+      fontSize: compact ? 18 : 20,
+      height: 1.55,
+      color: Colors.white.withValues(alpha: 0.92),
+    );
+
     if (widget.playerState.highlightEnd > widget.playerState.highlightStart &&
         widget.playerState.highlightEnd <= text.length) {
       final before = text.substring(0, widget.playerState.highlightStart);
@@ -2202,11 +2337,7 @@ class _KaraokeTextDisplayState extends State<_KaraokeTextDisplay> {
       content = RichText(
         textAlign: TextAlign.center,
         text: TextSpan(
-          style: GoogleFonts.newsreader(
-            fontSize: 15,
-            height: 1.5,
-            color: Colors.white.withValues(alpha: 0.87),
-          ),
+          style: scriptureStyle,
           children: [
             TextSpan(text: before),
             TextSpan(
@@ -2222,15 +2353,7 @@ class _KaraokeTextDisplayState extends State<_KaraokeTextDisplay> {
         ),
       );
     } else {
-      content = Text(
-        text,
-        textAlign: TextAlign.center,
-        style: GoogleFonts.newsreader(
-          fontSize: 15,
-          height: 1.5,
-          color: Colors.white.withValues(alpha: 0.87),
-        ),
-      );
+      content = Text(text, textAlign: TextAlign.center, style: scriptureStyle);
     }
 
     return SingleChildScrollView(

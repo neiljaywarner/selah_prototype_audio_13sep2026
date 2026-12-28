@@ -154,7 +154,9 @@ void main() {
     SharePassageWorld.narratorPlayerCalls.clear();
     await tapChipAndWait(tester, '1 Peter 5:7–9');
     expectNarratorAutoplay(tester);
-    expect(find.text('1 Peter 5:7–9'), findsWidgets);
+    final reference =
+        tester.widget<Text>(find.byKey(const Key('current_passage_reference'))).data ?? '';
+    expect(reference.replaceAll('–', '-'), '1 Peter 5:7-9');
   });
 
   testWidgets('ESV Memorize-first 1 Peter chip tap starts Crossway narrator without TTS', (

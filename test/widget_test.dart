@@ -10,16 +10,16 @@ class _WipEnabledNotifier extends WorkInProgressFeaturesNotifier {
 }
 
 void main() {
-  testWidgets('SelahApp v0.2 UI smoke test renders all essential components', (WidgetTester tester) async {
+  testWidgets('SelahApp v0.2 UI smoke test renders all essential components', (
+    WidgetTester tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          workInProgressFeaturesProvider.overrideWith(_WipEnabledNotifier.new),
-        ],
+        overrides: [workInProgressFeaturesProvider.overrideWith(_WipEnabledNotifier.new)],
         child: const SelahApp(),
       ),
     );
@@ -33,10 +33,17 @@ void main() {
     // Verify Action Icons
     expect(find.byIcon(Icons.how_to_vote_rounded), findsOneWidget);
     expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
+    expect(find.byKey(const Key('open_passage_picker')), findsOneWidget);
+    expect(find.byKey(const Key('docked_player_bar')), findsOneWidget);
 
-    // Verify Search Bar and Autocomplete
-    final searchField = find.byType(TextField);
+    // Verify Audio Mode Pill
+    expect(find.textContaining('Human Narrator'), findsOneWidget);
+
+    // Search and book browse live in the tucked passage picker.
+    await tester.tap(find.byKey(const Key('open_passage_picker')));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
+    final searchField = find.byKey(const Key('passage_search_field'));
     expect(searchField, findsOneWidget);
 
     await tester.enterText(searchField, 'Jn');
@@ -46,8 +53,8 @@ void main() {
     expect(find.text('John 1'), findsWidgets);
     expect(find.text('Jonah 1'), findsWidgets);
 
-    // Verify Audio Mode Pill
-    expect(find.textContaining('Human Narrator'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close passage picker'));
+    await tester.pumpAndSettle();
 
     // Tap Feature Voting Button and verify bottom sheet appears
     await tester.tap(find.byIcon(Icons.how_to_vote_rounded));
