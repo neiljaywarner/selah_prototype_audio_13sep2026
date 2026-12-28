@@ -11,7 +11,6 @@ void main() {
     ).firstMatch(pubspec);
     expect(versionMatch, isNotNull);
     final version = versionMatch!.group(1)!;
-    expect(version, '0.5.1');
 
     final headerSource = File('lib/src/features/meditation/presentation/chapter_player_screen.dart')
         .readAsStringSync();

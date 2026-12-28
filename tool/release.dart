@@ -63,6 +63,7 @@ Future<int> runRelease(
 
   pubspecFile.writeAsStringSync(plan.nextPubspec);
   changelogFile.writeAsStringSync(plan.nextChangelog);
+  _syncAppHeaderVersion(root, plan.nextVersion);
   stdout.writeln('release: bumped ${plan.currentVersion.pubspec} -> ${plan.nextVersion.pubspec}');
 
   if (options.bumpOnly) {
@@ -137,13 +138,21 @@ Future<String> _changelogCommitForVersion(Directory root, String version) async 
     '-n',
     '1',
     '--pretty=format:%H',
-    '--grep',
-    version,
+    '-S',
+    '## [$version]',
     '--',
     'CHANGELOG.md',
   ], workingDirectory: root.path);
   if (finder.exitCode != 0) return '';
   return finder.stdout.toString().trim();
+}
+
+void _syncAppHeaderVersion(Directory root, AppVersion version) {
+  final file = File('${root.path}/$appHeaderSourcePath');
+  if (!file.existsSync()) {
+    throw ReleaseException('Missing $appHeaderSourcePath; cannot sync the app header version.');
+  }
+  file.writeAsStringSync(rewriteAppHeaderVersion(file.readAsStringSync(), version));
 }
 
 String? _previousChangelogVersion(String changelog, String latest) {
@@ -211,7 +220,9 @@ Future<void> _runCommand(Directory root, String executable, List<String> argumen
   );
   final code = await process.exitCode;
   if (code != 0) {
-    throw ReleaseException('$executable ${arguments.join(' ')} failed with exit code $code.');
+    throw ReleaseException(
+      '$executable ${redactCommandArgs(arguments).join(' ')} failed with exit code $code.',
+    );
   }
 }
 

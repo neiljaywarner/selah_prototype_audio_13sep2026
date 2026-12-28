@@ -76,7 +76,7 @@ just release-prod
 
 For both preview and production, `tool/release.dart`:
 
-1. Bumps `pubspec.yaml` and prepends `## [X.Y.Z+N] - YYYY-MM-DD` in `CHANGELOG.md`
+1. Bumps `pubspec.yaml`, updates the player header version, and prepends `## [X.Y.Z+N] - YYYY-MM-DD` in `CHANGELOG.md`
 2. Runs `dart run tool/secret_scan.dart`, `flutter analyze`, and `flutter test`
 3. Runs `flutter build web --release`
 4. Verifies `build/web/version.json` matches `pubspec.yaml`

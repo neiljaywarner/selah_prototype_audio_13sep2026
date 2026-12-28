@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.5.1+56] - 2026-12-28
 
 ### Added
-- **Release hygiene tooling**: Root `justfile` recipes (`just check`, `just bump`, `just release-pre`, `just release-prod`), Dart CLI `tool/release.dart` with preview-by-default deploys, Firebase Hosting targets `hosting:pre` (`selahword-pre`) and `hosting:prod` (`selahword`), and repo-local skill `.agents/skills/web-release/SKILL.md`. Every web deploy bumps `pubspec.yaml` and prepends a dated Keep a Changelog section.
+- **Release hygiene tooling**: Root `justfile` recipes (`just check`, `just bump`, `just release-pre`, `just release-prod`), Dart CLI `tool/release.dart` with preview-by-default deploys, Firebase Hosting targets `hosting:pre` (`selahword-pre`) and `hosting:prod` (`selahword`), and repo-local skill `.agents/skills/web-release/SKILL.md`. Deploys through `just release-pre`, `just release-prod`, and `tool/release.dart` bump `pubspec.yaml` and prepend a dated Keep a Changelog section.
 
 ### Changed
 - **Scripture-first vertical space layout (#307 / #308)**: Bible text takes the majority of the player viewport. Passage search and curated chips move into a one-tap picker, playback docks in a compact bottom bar, and Memorize-first keeps a slim reveal row.

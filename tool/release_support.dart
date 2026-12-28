@@ -30,6 +30,12 @@ const releaseDartDefineKeys = <String>[
   'ESV_API_KEY',
 ];
 
+/// Hardcoded player subtitle that must stay aligned with `pubspec.yaml`.
+const appHeaderVersionPrefix = 'Scripture Audio Meditation v';
+
+/// Player source that currently pins the marketing version in the header.
+const appHeaderSourcePath = 'lib/src/features/meditation/presentation/chapter_player_screen.dart';
+
 /// Parsed `X.Y.Z+N` application version.
 class AppVersion implements Comparable<AppVersion> {
   /// Creates a version. [build] is the integer after `+`.
@@ -254,6 +260,31 @@ String writePubspecVersion(String pubspecYaml, AppVersion version) {
     throw const FormatException('pubspec.yaml is missing version: X.Y.Z+N.');
   }
   return pubspecYaml.replaceFirst(_pubspecVersionPattern, 'version: ${version.pubspec}');
+}
+
+/// Rewrites the player header subtitle to [version]'s `X.Y.Z` name.
+String rewriteAppHeaderVersion(String source, AppVersion version) {
+  final pattern = RegExp('${RegExp.escape(appHeaderVersionPrefix)}[0-9]+\\.[0-9]+\\.[0-9]+');
+  if (!pattern.hasMatch(source)) {
+    throw ReleaseException(
+      'Could not find "$appHeaderVersionPrefix<X.Y.Z>" in $appHeaderSourcePath.',
+    );
+  }
+  return source.replaceAll(pattern, '$appHeaderVersionPrefix${version.name}');
+}
+
+/// Hides `--dart-define` values so failed-command errors cannot leak secrets.
+List<String> redactCommandArgs(List<String> arguments) {
+  return [
+    for (final argument in arguments)
+      if (argument.startsWith('--dart-define=')) _redactDartDefine(argument) else argument,
+  ];
+}
+
+String _redactDartDefine(String argument) {
+  final separator = argument.indexOf('=', '--dart-define='.length);
+  if (separator == -1) return '--dart-define=<hidden>';
+  return '${argument.substring(0, separator)}=<hidden>';
 }
 
 /// Advances [current] by [level], always incrementing the build number.
@@ -614,6 +645,7 @@ ReleasePlan planRelease({
   final commands = <String>[
     'write pubspec.yaml version: ${next.pubspec}',
     'prepend CHANGELOG.md ## [${next.pubspec}] - $date',
+    'update $appHeaderSourcePath header to ${next.name}',
   ];
   if (!options.bumpOnly) {
     commands.addAll([
