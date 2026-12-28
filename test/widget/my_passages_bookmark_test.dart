@@ -5,6 +5,7 @@ import 'package:selah_prototype_audio_13sep2026/src/core/preferences/user_prefer
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/application/chapter_player_notifier.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presentation/chapter_player_screen.dart';
 
+import '../features/step/passage_chip_selection.dart';
 import '../features/step/share_passage_harness.dart';
 import '../features/step/the_passage_playing_is.dart';
 
@@ -32,20 +33,26 @@ void main() {
     SharePassageWorld.savedPassages = const ['1 Cor 13:5'];
     await pumpSharePassageApp(tester);
 
-    final chip = find.text('1 Cor 13:5');
-    await tester.ensureVisible(chip);
-    await tester.tap(chip);
+    await revealPassageChip(tester, '1 Cor 13:5');
+    await tester.tap(find.byKey(const Key('preset_chip_1 Cor 13:5')));
     await tester.pump();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      final loaded = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+          .read(chapterPlayerProvider);
+      if (!loaded.isLoading && loaded.currentChapter.reference == '1 Cor 13:5') break;
+    }
 
-    final state = ProviderScope.containerOf(
-      tester.element(find.byType(ChapterPlayerScreen)),
-    ).read(chapterPlayerProvider);
+    final state = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+        .read(chapterPlayerProvider);
     expect(state.activeExcerpt?.startVerse, 5);
     expect(state.activeExcerpt?.endVerse, 5);
     expect(state.currentChapter.reference, '1 Cor 13:5');
   });
 
-  testWidgets('starting playback records the passage and a second tap does not add another', (tester) async {
+  testWidgets('starting playback records the passage and a second tap does not add another', (
+    tester,
+  ) async {
     SharePassageWorld.reset();
     await pumpSharePassageApp(tester);
 
@@ -53,13 +60,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(ChapterPlayerScreen)),
-    );
+    final container = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)));
     expect(container.read(userPreferencesProvider).lastPlayedQuery, '1 Cor 13:4-7');
-    expect(
-      container.read(userPreferencesProvider).recentPassages.map((p) => p.query),
-      ['1 Cor 13:4-7'],
-    );
+    expect(container.read(userPreferencesProvider).recentPassages.map((p) => p.query), [
+      '1 Cor 13:4-7',
+    ]);
   });
 }

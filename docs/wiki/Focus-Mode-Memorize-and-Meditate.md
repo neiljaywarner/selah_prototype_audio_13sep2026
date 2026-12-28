@@ -18,7 +18,7 @@ The choice is stored locally in `SharedPreferences` under `selah.focus_mode` and
 
 ## How to switch
 
-1. Use the compact **Meditate-first / Memorize-first** control on the player, under My Passages.
+1. Use the compact **Meditate-first / Memorize-first** control on the player, above the passage chips.
 2. Or open **Settings** and use the same Focus Mode control.
 
 ---
@@ -44,7 +44,7 @@ Audio:
 - **TTS never starts on its own.** Unexpected speech is treated as a bug.
 
 Non-audio:
-- The passage card opens **Memorize this passage**.
+- The passage card opens the memorize recall controls.
 - Recall controls:
   - **Full text**
   - **First letters** (`Love is patient` → `L___ i_ p______`)
