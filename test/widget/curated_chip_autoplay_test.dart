@@ -128,6 +128,10 @@ void main() {
 
     await tapChipAndWait(tester, 'Matt 11:28–30');
     expectNarratorAutoplay(tester);
+    final prefs = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+        .read(userPreferencesProvider);
+    expect(prefs.lastPlayedQuery, isNotNull);
+    expect(prefs.lastPlayedQuery!.toLowerCase(), contains('matt'));
   });
 
   testWidgets('Memorize-first curated chip tap starts narrator playback without TTS', (

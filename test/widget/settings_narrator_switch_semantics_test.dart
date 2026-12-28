@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selah_prototype_audio_13sep2026/src/core/esv/esv_api_client.dart';
@@ -38,6 +39,8 @@ void main() {
       expect(spoken, contains('Preview: API.Bible narrator translations'));
       expect(spoken, contains('Experimental BSB / WEB / NIV human audio'));
       expect(spoken, contains('Turn off to stay on ESV passage text only'));
+      expect(semantics.hint, contains('Turn off to stay on ESV passage text only'));
+      expect(semantics.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     } finally {
       handle.dispose();
     }

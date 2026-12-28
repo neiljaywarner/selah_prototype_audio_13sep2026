@@ -278,10 +278,14 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       if (state.audioMode != AudioMode.narrator) return;
 
       final pStateStr = playerState.processingState.toString().split('.').last;
-      state = state.copyWith(isPlaying: playerState.playing, processingStateName: pStateStr);
+      // A pause can land before the engine reports stopped. Ignore a stale
+      // playing=true event so the player stays paused.
+      final playing = state.userPaused ? false : playerState.playing;
+      state = state.copyWith(isPlaying: playing, processingStateName: pStateStr);
 
       if (playerState.processingState == ProcessingState.completed &&
           !state.isPausedInGap &&
+          !state.userPaused &&
           !_cycleCompletedForCurrentIteration) {
         _cycleCompletedForCurrentIteration = true;
         AppLogger.info('Chapter completed iteration ${state.currentIteration}');
@@ -980,11 +984,14 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
         final dur = await _audioPlayer.setAudioSource(source);
         if (!_passageRequestIsCurrent(activeRequest)) return true;
         if (state.activeTranslation != BibleTranslation.esv.code) return true;
-        _recordListeningStart();
+        final startNow = autoplay && !state.userPaused;
+        if (startNow) {
+          _recordListeningStart();
+        }
         state = state.copyWith(
           isLoading: false,
-          isPlaying: autoplay,
-          userPaused: false,
+          isPlaying: startNow,
+          userPaused: state.userPaused,
           audioMode: AudioMode.narrator,
           activeTranslation: BibleTranslation.esv.code,
           duration: dur ?? Duration.zero,
@@ -1002,7 +1009,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
           clearInfoNotice: true,
           clearLastError: true,
         );
-        if (autoplay) {
+        if (startNow) {
           _audioPlayer.play();
         }
         return true;
@@ -1193,12 +1200,15 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     }
 
     final spoken = _spokenText(text);
-    _recordListeningStart();
+    final startNow = autoplay && !state.userPaused;
+    if (startNow) {
+      _recordListeningStart();
+    }
     state = state.copyWith(
       isLoading: false,
-      isPlaying: autoplay,
+      isPlaying: startNow,
       isPausedInGap: false,
-      userPaused: false,
+      userPaused: state.userPaused,
       audioMode: AudioMode.tts,
       readAloudPrompt: false,
       readAloudConfirmed: true,
@@ -1207,7 +1217,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       position: Duration.zero,
     );
 
-    if (!autoplay) return;
+    if (!startNow) return;
 
     AppLogger.logEvent('play_tts', {
       'chapter': state.currentChapter.reference,
@@ -1251,6 +1261,9 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
   int get passageRequestId => _passageRequestId;
 
   bool passageRequestIsCurrent(int requestId) => _passageRequestIsCurrent(requestId);
+
+  @visibleForTesting
+  Future<void> debugHandleChapterPlaybackComplete() => _handleChapterPlaybackComplete();
 
   @visibleForTesting
   static Future<void> Function()? debugOnAudioLoad;
@@ -1495,7 +1508,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       if (!_passageRequestIsCurrent(activeRequest)) return;
       if (debugBypassNativeAudio) {
         state = state.copyWith(isLoading: false);
-        if (autoplay) {
+        if (autoplay && !state.userPaused) {
           play();
         }
         return;
@@ -1509,7 +1522,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       }
       if (!_passageRequestIsCurrent(activeRequest)) return;
       state = state.copyWith(isLoading: false, duration: dur ?? Duration.zero, isOffline: isAsset);
-      if (autoplay) {
+      if (autoplay && !state.userPaused) {
         play();
       }
     } catch (e, stack) {
@@ -1723,6 +1736,12 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     } else {
       await _flutterTts.stop();
     }
+    // Completion can resume while the engine is stopping and open a new gap.
+    // Re-assert the pause so that gap cannot restart playback.
+    _gapTimer?.cancel();
+    if (state.userPaused) {
+      state = state.copyWith(isPlaying: false, isPausedInGap: false, userPaused: true);
+    }
   }
 
   void seek(Duration pos) {
@@ -1911,6 +1930,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
   }
 
   Future<void> _handleChapterPlaybackComplete() async {
+    if (state.userPaused) return;
     final secondsListened = _computeAndResetSecondsListened();
     AppLogger.logEvent('playback_cycle_completed', {
       'passage': state.currentChapter.reference,
@@ -1930,6 +1950,15 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       try {
         await _audioPlayer.setVolume(0.0);
       } catch (_) {}
+    }
+
+    if (state.userPaused) {
+      if (state.audioMode == AudioMode.narrator) {
+        try {
+          await _audioPlayer.setVolume(1.0);
+        } catch (_) {}
+      }
+      return;
     }
 
     AppLogger.logEvent('playback_cycle_completed', {
@@ -1974,6 +2003,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       _startNextIteration();
     } else {
       _gapTimer = Timer(Duration(seconds: state.pauseGapSeconds), () {
+        if (state.userPaused) return;
         if (state.isPlaying || state.isPausedInGap) {
           _startNextIteration();
         }
@@ -2005,6 +2035,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
   }
 
   Future<void> _startNextIteration() async {
+    if (state.userPaused) return;
     _recordListeningStart();
     final nextIteration = state.currentIteration + 1;
     final repLabel = state.repetitions == -1 ? '∞' : '${state.repetitions}';

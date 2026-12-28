@@ -252,8 +252,24 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
       chapter.displayTitle ?? '${chapter.bookName} ${chapter.chapterNumber}',
     );
     // Curated chips start the human narrator immediately. TTS still never auto-starts.
-    ref.read(chapterPlayerProvider.notifier).loadChapter(chapter, autoplay: true);
+    unawaited(_playCuratedPassage(chapter));
     setState(() => _searchSuggestions = []);
+  }
+
+  Future<void> _playCuratedPassage(ChapterInfo chapter) async {
+    await ref.read(chapterPlayerProvider.notifier).loadChapter(chapter, autoplay: true);
+    if (!mounted) return;
+    final playerState = ref.read(chapterPlayerProvider);
+    if (!playerState.isPlaying) return;
+    final query = resolvePassageToSave(
+      fieldText: _searchController.text,
+      chapter: playerState.currentChapter,
+      activeExcerpt: playerState.activeExcerpt,
+    );
+    final already = ref.read(userPreferencesProvider).lastPlayedQuery;
+    if (already?.toLowerCase() != query.toLowerCase()) {
+      _notePlayed(query);
+    }
   }
 
   void _notePlayed(String raw) {

@@ -124,34 +124,46 @@ class SettingsBottomSheet extends ConsumerWidget {
               Semantics(
                 key: const Key('settings_experimental_narrator_switch'),
                 container: true,
+                button: true,
+                toggled: experimentalNarrator,
                 label: 'Preview: API.Bible narrator translations',
                 hint:
                     'Experimental BSB / WEB / NIV human audio and WhisperX clips. '
                     'Turn off to stay on ESV passage text only.',
-                toggled: experimentalNarrator,
-                child: SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    'Preview: API.Bible narrator translations',
-                    style: TextStyle(fontSize: 13, color: Colors.white),
+                onTap: () async {
+                  final enabled = !experimentalNarrator;
+                  await ref.read(experimentalApiBibleNarratorProvider.notifier).setEnabled(enabled);
+                  if (!enabled && esvConfigured) {
+                    ref
+                        .read(chapterPlayerProvider.notifier)
+                        .setTranslation(BibleTranslation.esv.code, force: true);
+                  }
+                },
+                child: ExcludeSemantics(
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(
+                      'Preview: API.Bible narrator translations',
+                      style: TextStyle(fontSize: 13, color: Colors.white),
+                    ),
+                    subtitle: const Text(
+                      'Experimental BSB / WEB / NIV human audio and WhisperX clips. '
+                      'Turn off to stay on ESV passage text only.',
+                      style: TextStyle(fontSize: 11, color: Colors.white38),
+                    ),
+                    value: experimentalNarrator,
+                    activeThumbColor: const Color(0xFFFBBF24),
+                    onChanged: (enabled) async {
+                      await ref
+                          .read(experimentalApiBibleNarratorProvider.notifier)
+                          .setEnabled(enabled);
+                      if (!enabled && esvConfigured) {
+                        ref
+                            .read(chapterPlayerProvider.notifier)
+                            .setTranslation(BibleTranslation.esv.code, force: true);
+                      }
+                    },
                   ),
-                  subtitle: const Text(
-                    'Experimental BSB / WEB / NIV human audio and WhisperX clips. '
-                    'Turn off to stay on ESV passage text only.',
-                    style: TextStyle(fontSize: 11, color: Colors.white38),
-                  ),
-                  value: experimentalNarrator,
-                  activeThumbColor: const Color(0xFFFBBF24),
-                  onChanged: (enabled) async {
-                    await ref
-                        .read(experimentalApiBibleNarratorProvider.notifier)
-                        .setEnabled(enabled);
-                    if (!enabled && esvConfigured) {
-                      ref
-                          .read(chapterPlayerProvider.notifier)
-                          .setTranslation(BibleTranslation.esv.code, force: true);
-                    }
-                  },
                 ),
               ),
             ],
