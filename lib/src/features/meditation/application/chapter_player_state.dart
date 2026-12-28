@@ -8,6 +8,7 @@ class ChapterPlayerState {
   final bool isLoading;
   final bool isPlaying;
   final bool isPausedInGap;
+  final bool userPaused;
   final Duration position;
   final Duration duration;
   final int repetitions;
@@ -36,6 +37,7 @@ class ChapterPlayerState {
     this.isLoading = false,
     this.isPlaying = false,
     this.isPausedInGap = false,
+    this.userPaused = false,
     this.position = Duration.zero,
     this.duration = Duration.zero,
     this.repetitions = 3,
@@ -65,6 +67,7 @@ class ChapterPlayerState {
     bool? isLoading,
     bool? isPlaying,
     bool? isPausedInGap,
+    bool? userPaused,
     Duration? position,
     Duration? duration,
     int? repetitions,
@@ -96,6 +99,7 @@ class ChapterPlayerState {
     isLoading: isLoading ?? this.isLoading,
     isPlaying: isPlaying ?? this.isPlaying,
     isPausedInGap: isPausedInGap ?? this.isPausedInGap,
+    userPaused: userPaused ?? this.userPaused,
     position: position ?? this.position,
     duration: duration ?? this.duration,
     repetitions: repetitions ?? this.repetitions,

@@ -64,14 +64,9 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
 
   int _beginPassageRequest() => ++_passageRequestId;
 
-  bool _passageRequestIsCurrent(int requestId) =>
-      ref.mounted && requestId == _passageRequestId;
+  bool _passageRequestIsCurrent(int requestId) => ref.mounted && requestId == _passageRequestId;
 
-  void _rememberShownScripture(
-    String bookCode,
-    int chapterNumber,
-    PassageExcerpt? excerpt,
-  ) {
+  void _rememberShownScripture(String bookCode, int chapterNumber, PassageExcerpt? excerpt) {
     _shownScriptureTranslation = state.activeTranslation;
     _shownScriptureBook = bookCode.toUpperCase();
     _shownScriptureChapter = chapterNumber;
@@ -80,11 +75,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
   }
 
   /// On-screen words may be reused only for the same translation and range.
-  bool _shownScriptureMatches(
-    String bookCode,
-    int chapterNumber,
-    PassageExcerpt? excerpt,
-  ) {
+  bool _shownScriptureMatches(String bookCode, int chapterNumber, PassageExcerpt? excerpt) {
     if (_shownScriptureTranslation == null || _shownScriptureBook == null) {
       return false;
     }
@@ -245,8 +236,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
 
   void _initAudioListeners() {
     _posSub = _audioPlayer.positionStream.listen((pos) {
-      if (state.audioMode == AudioMode.narrator &&
-          state.currentChapter.audioStreamUrl.isNotEmpty) {
+      if (state.audioMode == AudioMode.narrator && state.currentChapter.audioStreamUrl.isNotEmpty) {
         int hStart = 0;
         int hEnd = 0;
         if (_currentTimestamps != null && _currentTimestamps!.isNotEmpty) {
@@ -324,8 +314,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
               isPlaying: false,
               isLoading: false,
               clearInfoNotice: true,
-              lastError:
-                  'ESV human narrator audio stream unavailable. Please check your connection and tap Play to retry.',
+              lastError: 'ESV human narrator audio stream unavailable. Please check your connection and tap Play to retry.',
             );
           } else {
             _switchToTtsFallback(
@@ -376,15 +365,15 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
 
           // Preferred natural & neural contemplative voice patterns
           const preferredPatterns = [
-            'natural',     // Edge / Modern Web Neural Voices
-            'google us',   // Chrome Google US English
-            'samantha',    // iOS / macOS warm narrator
+            'natural', // Edge / Modern Web Neural Voices
+            'google us', // Chrome Google US English
+            'samantha', // iOS / macOS warm narrator
             'sfg-network', // Android Google TTS Neural Voice
             'tpd-network', // Android Google TTS Neural Voice
             'iob-network', // Android Google TTS Neural Voice
-            'sfg-local',   // Android Google TTS Enhanced Local
-            'iol-local',   // Android Google TTS Enhanced Local
-            'en-us-x-',    // Android Google TTS English Family
+            'sfg-local', // Android Google TTS Enhanced Local
+            'iol-local', // Android Google TTS Enhanced Local
+            'en-us-x-', // Android Google TTS English Family
           ];
 
           Map<String, String>? selected;
@@ -405,7 +394,9 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
               'name': selected['name']!,
               if (selected['locale']!.isNotEmpty) 'locale': selected['locale']!,
             });
-            AppLogger.info('TTS: Selected natural contemplative voice: ${selected['name']} (${selected['locale']})');
+            AppLogger.info(
+              'TTS: Selected natural contemplative voice: ${selected['name']} (${selected['locale']})',
+            );
           }
         }
       } catch (e) {
@@ -442,7 +433,8 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     PassageExcerpt? excerpt,
   }) {
     final curated = PassageExcerpt.forChapter(bookCode, chapterNumber);
-    final sameCuratedRange = excerpt == null ||
+    final sameCuratedRange =
+        excerpt == null ||
         curated == null ||
         (curated.startVerse == excerpt.startVerse && curated.endVerse == excerpt.endVerse);
 
@@ -457,7 +449,8 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
 
     final current = state.currentChapter;
     final currentText = current.textContent.trim();
-    final currentMatchesChapter = current.bookCode.toUpperCase() == bookCode.toUpperCase() &&
+    final currentMatchesChapter =
+        current.bookCode.toUpperCase() == bookCode.toUpperCase() &&
         current.chapterNumber == chapterNumber &&
         currentText.isNotEmpty;
     if (currentMatchesChapter &&
@@ -488,7 +481,9 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     if (curated.startVerse == excerpt.startVerse && curated.endVerse == excerpt.endVerse) {
       return false;
     }
-    final curatedText = ref.read(offlineScriptureCacheProvider).getOfflineText(
+    final curatedText = ref
+        .read(offlineScriptureCacheProvider)
+        .getOfflineText(
           state.activeTranslation,
           bookCode,
           chapterNumber,
@@ -546,14 +541,11 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     );
 
     if (_isEsvModeActive) {
-      final rawQuery = effectiveExcerpt?.toEsvPassageQuery() ??
+      final rawQuery =
+          effectiveExcerpt?.toEsvPassageQuery() ??
           (bookCode.toUpperCase() == 'VRS' ? bookName : '$bookName $chapterNumber');
       final normalizedQuery = EsvPassagePolicy.normalizePassageQuery(rawQuery);
-      if (await tryPlayEsvPassage(
-        normalizedQuery,
-        autoplay: autoplay,
-        requestId: requestId,
-      )) {
+      if (await tryPlayEsvPassage(normalizedQuery, autoplay: autoplay, requestId: requestId)) {
         if (!_passageRequestIsCurrent(requestId) ||
             state.activeTranslation != BibleTranslation.esv.code) {
           return;
@@ -574,7 +566,8 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
         isLoading: false,
         isPlaying: false,
         clearInfoNotice: true,
-        lastError: state.lastError ??
+        lastError:
+            state.lastError ??
             'ESV human narrator audio for "$normalizedQuery" could not be loaded.',
       );
       return;
@@ -626,11 +619,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
         displayTitle: effectiveExcerpt?.displayTitle,
       );
 
-      state = state.copyWith(
-        audioMode: AudioMode.narrator,
-        isOffline: true,
-        clearInfoNotice: true,
-      );
+      state = state.copyWith(audioMode: AudioMode.narrator, isOffline: true, clearInfoNotice: true);
 
       await loadChapter(
         dynamicChapter,
@@ -650,11 +639,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       final notice = (kIsWeb && translation == BibleTranslation.niv)
           ? 'NIV audio stream is proprietary to Biblica / API.Bible. Narrating with Text-to-Speech (TTS).'
           : '${translation.fullName} (${translation.code}) excerpt narration — narrating with Text-to-Speech (TTS).';
-      state = state.copyWith(
-        audioMode: AudioMode.tts,
-        isOffline: false,
-        infoNotice: notice,
-      );
+      state = state.copyWith(audioMode: AudioMode.tts, isOffline: false, infoNotice: notice);
       await _playTts(text, autoplay: autoplay);
       return;
     }
@@ -718,15 +703,13 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
           ? 'NIV audio stream currently unavailable. Narrating with contemplative voice.'
           : 'Narrator stream unavailable — narrating ${translation.fullName} (${translation.code}) with contemplative voice.';
       state = state.copyWith(isOffline: false);
-      _switchToTtsFallback(
-        noticeMessage,
-        overrideText: cachedText,
-        autoplay: autoplay,
-      );
+      _switchToTtsFallback(noticeMessage, overrideText: cachedText, autoplay: autoplay);
       return;
     }
 
-    AppLogger.info('Fetching ${translation.code} narrator stream for $chapterId ($bibleId) from API.Bible...');
+    AppLogger.info(
+      'Fetching ${translation.code} narrator stream for $chapterId ($bibleId) from API.Bible...',
+    );
 
     try {
       final response = await _dio.get(url);
@@ -763,12 +746,12 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
           );
 
           await loadChapter(
-        dynamicChapter,
-        excerpt: effectiveExcerpt,
-        autoplay: autoplay,
-        resetIteration: resetIteration,
-        requestId: requestId,
-      );
+            dynamicChapter,
+            excerpt: effectiveExcerpt,
+            autoplay: autoplay,
+            resetIteration: resetIteration,
+            requestId: requestId,
+          );
           return;
         }
       }
@@ -802,11 +785,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
           : 'Narrator stream currently unavailable — narrating ${translation.fullName} (${translation.code}) with contemplative voice.';
 
       state = state.copyWith(isOffline: false);
-      _switchToTtsFallback(
-        noticeMessage,
-        overrideText: cachedText,
-        autoplay: autoplay,
-      );
+      _switchToTtsFallback(noticeMessage, overrideText: cachedText, autoplay: autoplay);
     }
   }
 
@@ -872,12 +851,9 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
             final cleaned = content.replaceAll(RegExp(r'\s+'), ' ').trim();
             if (requested == null) {
               try {
-                ref.read(offlineScriptureCacheProvider).saveOfflineToDisk(
-                  state.activeTranslation,
-                  bookCode,
-                  chapterNumber,
-                  cleaned,
-                );
+                ref
+                    .read(offlineScriptureCacheProvider)
+                    .saveOfflineToDisk(state.activeTranslation, bookCode, chapterNumber, cleaned);
               } catch (_) {}
             }
             return cleaned;
@@ -888,13 +864,15 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
 
     if (requested != null &&
         (state.activeTranslation == 'BSB' || state.activeTranslation == 'WEB')) {
-      final ranged = await ref.read(publicDomainPassageTextProvider).fetchRange(
-        translation: state.activeTranslation,
-        bookCode: bookCode,
-        chapterNumber: chapterNumber,
-        startVerse: requested.startVerse,
-        endVerse: requested.endVerse,
-      );
+      final ranged = await ref
+          .read(publicDomainPassageTextProvider)
+          .fetchRange(
+            translation: state.activeTranslation,
+            bookCode: bookCode,
+            chapterNumber: chapterNumber,
+            startVerse: requested.startVerse,
+            endVerse: requested.endVerse,
+          );
       if (ranged != null &&
           ranged.trim().isNotEmpty &&
           !_isDifferentCuratedScripture(ranged, bookCode, chapterNumber, excerpt)) {
@@ -925,11 +903,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
   ///
   /// Returns false when the key is unset or the request fails, without
   /// replacing a later narrator or bible-api.com attempt.
-  Future<bool> tryPlayEsvPassage(
-    String query, {
-    bool autoplay = true,
-    int? requestId,
-  }) async {
+  Future<bool> tryPlayEsvPassage(String query, {bool autoplay = true, int? requestId}) async {
     final esv = ref.read(esvApiClientProvider);
     if (!esv.isConfigured) return false;
 
@@ -986,8 +960,8 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
         clearActiveExcerpt: playedExcerpt == null,
       );
 
-      final directAudioUrl = await esv.resolvePassageAudioUrl(query) ??
-          EsvApiClient.directHwAudioUrl(query);
+      final directAudioUrl =
+          await esv.resolvePassageAudioUrl(query) ?? EsvApiClient.directHwAudioUrl(query);
       if (!_passageRequestIsCurrent(activeRequest)) return true;
       try {
         final mediaItem = MediaItem(
@@ -1010,6 +984,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
         state = state.copyWith(
           isLoading: false,
           isPlaying: autoplay,
+          userPaused: false,
           audioMode: AudioMode.narrator,
           activeTranslation: BibleTranslation.esv.code,
           duration: dur ?? Duration.zero,
@@ -1173,7 +1148,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     } catch (_) {}
     if (requestId != null && !_passageRequestIsCurrent(requestId)) return;
     if (!ref.mounted) return;
-    state = state.copyWith(isPlaying: false, isPausedInGap: false);
+    state = state.copyWith(isPlaying: false, isPausedInGap: false, userPaused: false);
   }
 
   /// Removes trailing copyright notices (e.g. `(ESV)`) from text spoken by TTS.
@@ -1207,7 +1182,8 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
         audioMode: AudioMode.narrator,
         readAloudPrompt: false,
         clearInfoNotice: true,
-        lastError: 'The words for this passage are not loaded. Check your connection and try again.',
+        lastError:
+            'The words for this passage are not loaded. Check your connection and try again.',
       );
       return;
     }
@@ -1222,6 +1198,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       isLoading: false,
       isPlaying: autoplay,
       isPausedInGap: false,
+      userPaused: false,
       audioMode: AudioMode.tts,
       readAloudPrompt: false,
       readAloudConfirmed: true,
@@ -1362,13 +1339,10 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       final fallbackQuery = chapter.bookCode.toUpperCase() == 'VRS'
           ? chapter.bookName
           : '${chapter.bookName} ${chapter.chapterNumber}';
-      final query = esvPassageQueryFor(chapter, excerpt: excerpt) ??
+      final query =
+          esvPassageQueryFor(chapter, excerpt: excerpt) ??
           EsvPassagePolicy.normalizePassageQuery(fallbackQuery);
-      await tryPlayEsvPassage(
-        query,
-        autoplay: autoplay,
-        requestId: activeRequest,
-      );
+      await tryPlayEsvPassage(query, autoplay: autoplay, requestId: activeRequest);
       return;
     }
 
@@ -1386,10 +1360,8 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       );
     }
 
-    final effectiveExcerpt = excerpt ?? PassageExcerpt.forChapter(
-      chapter.bookCode,
-      chapter.chapterNumber,
-    );
+    final effectiveExcerpt =
+        excerpt ?? PassageExcerpt.forChapter(chapter.bookCode, chapter.chapterNumber);
 
     final window = effectiveExcerpt?.clipWindow(_currentTimestamps);
     _clipOffset = window?.start ?? Duration.zero;
@@ -1409,13 +1381,13 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
         readAloudConfirmed: state.readAloudConfirmed,
       ),
     );
-    final refuseUnclipped = decision == PassageAudioDecision.holdUnaligned ||
+    final refuseUnclipped =
+        decision == PassageAudioDecision.holdUnaligned ||
         decision == PassageAudioDecision.askBeforeReadAloud ||
         decision == PassageAudioDecision.speakWithTts ||
         (decision == PassageAudioDecision.playNarratorClip && window == null);
     if (chapter.audioStreamUrl.isNotEmpty && refuseUnclipped) {
-      final label =
-          effectiveExcerpt?.displayTitle ?? chapter.displayTitle ?? chapter.reference;
+      final label = effectiveExcerpt?.displayTitle ?? chapter.displayTitle ?? chapter.reference;
       AppLogger.logEvent('custom_passage_unaligned', {
         'passage': label,
         'translation': state.activeTranslation,
@@ -1536,11 +1508,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
         );
       }
       if (!_passageRequestIsCurrent(activeRequest)) return;
-      state = state.copyWith(
-        isLoading: false,
-        duration: dur ?? Duration.zero,
-        isOffline: isAsset,
-      );
+      state = state.copyWith(isLoading: false, duration: dur ?? Duration.zero, isOffline: isAsset);
       if (autoplay) {
         play();
       }
@@ -1574,11 +1542,8 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     }
   }
 
-  static String _normalizedReference(String raw) => raw
-      .replaceAll(RegExp(r'[–—−]'), '-')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim()
-      .toLowerCase();
+  static String _normalizedReference(String raw) =>
+      raw.replaceAll(RegExp(r'[–—−]'), '-').replaceAll(RegExp(r'\s+'), ' ').trim().toLowerCase();
 
   /// Lands on a shared reference without asking the recipient to sign in.
   /// Playback stays ready on the play control; opening a link does not autoplay.
@@ -1656,7 +1621,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     _recordListeningStart();
     if (state.isPausedInGap) {
       _gapTimer?.cancel();
-      state = state.copyWith(isPausedInGap: false, isPlaying: true);
+      state = state.copyWith(isPausedInGap: false, isPlaying: true, userPaused: false);
       if (state.audioMode == AudioMode.narrator || _isEsvModeActive) {
         _audioPlayer.play();
       } else {
@@ -1678,7 +1643,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
       return;
     }
 
-    state = state.copyWith(isPlaying: true, clearLastError: true);
+    state = state.copyWith(isPlaying: true, userPaused: false, clearLastError: true);
 
     if (state.audioMode == AudioMode.tts && !_isEsvModeActive) {
       await _flutterTts.speak(_spokenText(state.currentChapter.textContent));
@@ -1752,12 +1717,12 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
         'reason': reason,
       });
     }
+    state = state.copyWith(isPlaying: false, isPausedInGap: false, userPaused: true);
     if (state.audioMode == AudioMode.narrator) {
       await _audioPlayer.pause();
     } else {
       await _flutterTts.stop();
     }
-    state = state.copyWith(isPlaying: false, isPausedInGap: false);
   }
 
   void seek(Duration pos) {
@@ -1864,7 +1829,8 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     // Keep a shared or custom range. Dropping the excerpt here would turn
     // John 16:32-33 into the whole of John 16 when the listener changes translation.
     final excerpt = state.activeExcerpt;
-    final excerptMatchesChapter = excerpt != null &&
+    final excerptMatchesChapter =
+        excerpt != null &&
         excerpt.bookCode.toUpperCase() == state.currentChapter.bookCode.toUpperCase() &&
         excerpt.chapterNumber == state.currentChapter.chapterNumber;
     routeAndPlayChapter(
@@ -1894,10 +1860,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     }
 
     final endTime = DateTime.now().add(Duration(minutes: minutes));
-    state = state.copyWith(
-      sleepTimerMinutes: minutes,
-      sleepTimerEndTime: endTime,
-    );
+    state = state.copyWith(sleepTimerMinutes: minutes, sleepTimerEndTime: endTime);
 
     AppLogger.info('Sleep timer set for $minutes minutes (ending at $endTime).');
     AppLogger.logEvent('sleep_timer_set', {'minutes': minutes});
@@ -1929,9 +1892,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
 
   void _onSleepTimerExpired() {
     AppLogger.info('Sleep timer expired. Pausing peaceful playback.');
-    AppLogger.logEvent('sleep_timer_completed', {
-      'minutes': state.sleepTimerMinutes,
-    });
+    AppLogger.logEvent('sleep_timer_completed', {'minutes': state.sleepTimerMinutes});
     pause(reason: 'sleep_timer');
     _audioPlayer.setVolume(1.0).catchError((_) => {});
     state = state.copyWith(clearSleepTimer: true);
@@ -2048,11 +2009,7 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     final nextIteration = state.currentIteration + 1;
     final repLabel = state.repetitions == -1 ? '∞' : '${state.repetitions}';
     AppLogger.info('Starting repetition $nextIteration (loop $nextIteration of $repLabel)');
-    state = state.copyWith(
-      currentIteration: nextIteration,
-      isPausedInGap: false,
-      isPlaying: true,
-    );
+    state = state.copyWith(currentIteration: nextIteration, isPausedInGap: false, isPlaying: true);
 
     if (state.shuffleTranslations && ref.read(esvPassagePolicyProvider).showApiBibleTranslations) {
       cycleNextTranslation(resetIteration: false);

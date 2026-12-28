@@ -30,24 +30,25 @@ class _MemorizePracticePanelState extends State<MemorizePracticePanel> {
     final compact = MediaQuery.sizeOf(context).width <= 430;
     final fontSize = compact ? 15.0 : 16.0;
     const lineHeightFactor = 1.45;
-    final lineHeight = fontSize * lineHeightFactor;
-    final visibleLines = compact ? 2 : 6;
+    final textStyle = GoogleFonts.newsreader(
+      fontSize: fontSize,
+      height: lineHeightFactor,
+      color: Colors.white.withValues(alpha: 0.9),
+    );
+    final linePainter = TextPainter(
+      text: TextSpan(text: 'A', style: textStyle),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final snappedLineHeight = linePainter.preferredLineHeight;
+    linePainter.dispose();
+    const visibleLines = 6;
 
     final panel = Column(
       key: const Key('memorize_practice_panel'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Memorize this passage',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFFFBBF24),
-          ),
-        ),
-        SizedBox(height: compact ? 6 : 8),
         Row(
           children: [
             Expanded(
@@ -79,8 +80,8 @@ class _MemorizePracticePanelState extends State<MemorizePracticePanel> {
           ],
         ),
         SizedBox(height: compact ? 8 : 10),
-        SizedBox(
-          height: lineHeight * visibleLines,
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: snappedLineHeight * visibleLines),
           child: ShaderMask(
             key: const Key('memorize_passage_fade'),
             blendMode: BlendMode.dstIn,
@@ -93,16 +94,8 @@ class _MemorizePracticePanelState extends State<MemorizePracticePanel> {
               ).createShader(rect);
             },
             child: SingleChildScrollView(
-              padding: EdgeInsets.only(bottom: lineHeight),
-              child: Text(
-                display,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.newsreader(
-                  fontSize: fontSize,
-                  height: lineHeightFactor,
-                  color: Colors.white.withValues(alpha: 0.9),
-                ),
-              ),
+              padding: EdgeInsets.only(bottom: snappedLineHeight),
+              child: Text(display, textAlign: TextAlign.center, style: textStyle),
             ),
           ),
         ),
@@ -119,12 +112,7 @@ class _MemorizePracticePanelState extends State<MemorizePracticePanel> {
 }
 
 class _RevealChip extends StatelessWidget {
-  const _RevealChip({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
+  const _RevealChip({super.key, required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
@@ -141,9 +129,7 @@ class _RevealChip extends StatelessWidget {
               ? const Color(0xFFFBBF24).withValues(alpha: 0.2)
               : const Color(0xFF1E1B4B),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected ? const Color(0xFFFBBF24) : Colors.white12,
-          ),
+          border: Border.all(color: selected ? const Color(0xFFFBBF24) : Colors.white12),
         ),
         child: Text(
           label,
