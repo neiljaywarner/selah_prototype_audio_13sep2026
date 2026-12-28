@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/feedback/feedback_service.dart';
 
 /// A calm, non-intrusive in-player feedback widget allowing meditators to
@@ -80,8 +81,8 @@ class _PassageTimingFeedbackBarState extends State<PassageTimingFeedbackBar> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: const Color(0xFF1E1B4B).withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(16),
@@ -92,11 +93,7 @@ class _PassageTimingFeedbackBarState extends State<PassageTimingFeedbackBar> {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.graphic_eq,
-                  size: 16,
-                  color: Colors.white.withValues(alpha: 0.6),
-                ),
+                Icon(Icons.graphic_eq, size: 16, color: Colors.white.withValues(alpha: 0.6)),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
@@ -137,45 +134,51 @@ class _PassageTimingFeedbackBarState extends State<PassageTimingFeedbackBar> {
                 ],
               ],
             )
-          : Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 6,
-              runSpacing: 4,
+          : Row(
               children: [
                 Icon(
                   Icons.access_time_rounded,
                   size: 15,
                   color: Colors.amberAccent.withValues(alpha: 0.85),
                 ),
-                Text(
-                  'Verse timing unaligned',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.white.withValues(alpha: 0.8),
-                    fontWeight: FontWeight.w400,
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Verse timing unaligned',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
                 ),
                 if (_requestedFromDevs) ...[
                   const Icon(Icons.check_circle, size: 15, color: Color(0xFF10B981)),
+                  const SizedBox(width: 4),
                   Text(
                     'Asked 🕊️',
                     style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.8)),
                   ),
                 ] else
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      backgroundColor: const Color(0xFF4338CA),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                    onPressed: _handleRequestFromDevs,
-                    child: const Text(
-                      'Ask for verse timing',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  Flexible(
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        backgroundColor: const Color(0xFF4338CA),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      onPressed: _handleRequestFromDevs,
+                      child: const Text(
+                        'Ask for verse timing',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                 IconButton(
@@ -183,7 +186,8 @@ class _PassageTimingFeedbackBarState extends State<PassageTimingFeedbackBar> {
                   color: Colors.white.withValues(alpha: 0.7),
                   tooltip: 'Report audio or timing issue',
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  visualDensity: VisualDensity.compact,
                   onPressed: _handleThumbsDown,
                 ),
               ],
@@ -300,10 +304,7 @@ class _TimingCalibrationSheetState extends State<_TimingCalibrationSheet> {
             const SizedBox(height: 4),
             Text(
               '${widget.passageTitle} (${widget.translationCode})',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.6),
-                fontSize: 13,
-              ),
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13),
             ),
             const SizedBox(height: 16),
             Text(
@@ -383,9 +384,7 @@ class _TimingCalibrationSheetState extends State<_TimingCalibrationSheet> {
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF7C3AED),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 onPressed: _isSubmitting ? null : _submit,
                 child: _isSubmitting
@@ -442,7 +441,11 @@ class ReadAloudPromptSheet extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Verse timing for $passageTitle is not aligned, so Selah did not start a synthetic voice or a different passage. Read the words on screen?',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 14, height: 1.35),
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.75),
+                fontSize: 14,
+                height: 1.35,
+              ),
             ),
             const SizedBox(height: 16),
             Row(

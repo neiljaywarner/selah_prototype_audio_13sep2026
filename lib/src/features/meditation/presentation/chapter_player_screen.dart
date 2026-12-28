@@ -65,6 +65,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
   bool _showDebugLogs = false;
   bool _readAloudSheetOpen = false;
   bool _passagePickerOpen = false;
+  bool _passagePickerCommitted = false;
   ModalRoute<dynamic>? _passagePickerRoute;
   ScriptureTopic _selectedTopic = kDefaultMeditationTopics[0];
   List<ParsedBibleReference> _searchSuggestions = [];
@@ -127,6 +128,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
     }
     notifier.presentSharedPassage(parsed);
     _searchController.text = parsed.canonical;
+    _passagePickerCommitted = true;
     _closePassagePickerIfOpen();
     setState(() {});
   }
@@ -258,6 +260,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
     // Curated chips start the human narrator immediately. TTS still never auto-starts.
     unawaited(_playCuratedPassage(chapter));
     setState(() => _searchSuggestions = []);
+    _passagePickerCommitted = true;
     _closePassagePickerIfOpen();
   }
 
@@ -339,6 +342,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
   Future<void> _openPassagePicker() async {
     if (_passagePickerOpen) return;
     _passagePickerOpen = true;
+    _passagePickerCommitted = false;
     await showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -362,8 +366,9 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                 valueListenable: _passagePickerTick,
                 builder: (context, _, _) {
                   return Consumer(
-                    builder: (context, ref, _) {
+                    builder: (context, sheetRef, _) {
                       return _buildPassagePicker(
+                        sheetRef: sheetRef,
                         sheetContext: sheetContext,
                         scrollController: scrollController,
                       );
@@ -376,8 +381,26 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
         );
       },
     );
+    final committed = _passagePickerCommitted;
+    _passagePickerCommitted = false;
     _passagePickerOpen = false;
     _passagePickerRoute = null;
+    // A dismissed draft must not outrank the passage still on screen.
+    if (!committed && mounted) {
+      _restoreSearchFieldToDisplayedPassage();
+    }
+  }
+
+  void _restoreSearchFieldToDisplayedPassage() {
+    final playerState = ref.read(chapterPlayerProvider);
+    final displayed = PassageQuery.canonicalize(
+      playerState.currentChapter.displayTitle ?? playerState.currentChapter.reference,
+    );
+    if (_searchController.text == displayed) return;
+    _searchController.text = displayed;
+    if (_searchSuggestions.isNotEmpty) {
+      setState(() => _searchSuggestions = []);
+    }
   }
 
   void _openMyPassages() {
@@ -438,6 +461,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
     if (raw.isEmpty) return;
 
     setState(() => _searchSuggestions = []);
+    _passagePickerCommitted = true;
     _closePassagePickerIfOpen();
 
     if (raw.contains(':')) {
@@ -1067,99 +1091,112 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
       ),
       body: SafeArea(
         maintainBottomViewPadding: true,
-        child: Column(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: compactPlayer ? double.infinity : 680),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      compactPlayer ? 12 : 24,
-                      compactPlayer ? 6 : 12,
-                      compactPlayer ? 12 : 24,
-                      4,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (remoteConfig.announcementBannerText.isNotEmpty) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF312E81), Color(0xFF1E1B4B)],
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: const Color(0xFFFBBF24).withValues(alpha: 0.4),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.campaign_rounded,
-                                  color: Color(0xFFFBBF24),
-                                  size: 18,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    remoteConfig.announcementBannerText,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w500,
-                                    ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final playerColumn = Column(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: compactPlayer ? double.infinity : 680),
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          compactPlayer ? 12 : 24,
+                          compactPlayer ? 6 : 12,
+                          compactPlayer ? 12 : 24,
+                          4,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (remoteConfig.announcementBannerText.isNotEmpty) ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [Color(0xFF312E81), Color(0xFF1E1B4B)],
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: const Color(0xFFFBBF24).withValues(alpha: 0.4),
                                   ),
                                 ),
-                              ],
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.campaign_rounded,
+                                      color: Color(0xFFFBBF24),
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        remoteConfig.announcementBannerText,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                            const FocusModeSwitcher(compact: true),
+                            const SizedBox(height: 8),
+                            _buildPassageSelector(playerState),
+                            if (playerState.infoNotice != null) ...[
+                              const SizedBox(height: 8),
+                              _buildNoticeBanner(
+                                icon: Icons.info_outline_rounded,
+                                iconColor: const Color(0xFFFBBF24),
+                                borderColor: const Color(0xFF6366F1),
+                                textColor: Colors.white70,
+                                message: playerState.infoNotice!,
+                              ),
+                            ],
+                            if (playerState.lastError != null) ...[
+                              const SizedBox(height: 8),
+                              _buildNoticeBanner(
+                                icon: Icons.warning_amber_rounded,
+                                iconColor: Colors.redAccent,
+                                borderColor: Colors.redAccent,
+                                textColor: Colors.redAccent,
+                                message: playerState.lastError!,
+                              ),
+                            ],
+                            const SizedBox(height: 8),
+                            Expanded(
+                              child: _buildScriptureCanvas(
+                                playerState: playerState,
+                                focusMode: focusMode,
+                                compactPlayer: compactPlayer,
+                                policy: policy,
+                                notifier: notifier,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                        const FocusModeSwitcher(compact: true),
-                        const SizedBox(height: 8),
-                        _buildPassageSelector(playerState),
-                        if (playerState.infoNotice != null) ...[
-                          const SizedBox(height: 8),
-                          _buildNoticeBanner(
-                            icon: Icons.info_outline_rounded,
-                            iconColor: const Color(0xFFFBBF24),
-                            borderColor: const Color(0xFF6366F1),
-                            textColor: Colors.white70,
-                            message: playerState.infoNotice!,
-                          ),
-                        ],
-                        if (playerState.lastError != null) ...[
-                          const SizedBox(height: 8),
-                          _buildNoticeBanner(
-                            icon: Icons.warning_amber_rounded,
-                            iconColor: Colors.redAccent,
-                            borderColor: Colors.redAccent,
-                            textColor: Colors.redAccent,
-                            message: playerState.lastError!,
-                          ),
-                        ],
-                        const SizedBox(height: 8),
-                        Expanded(
-                          child: _buildScriptureCanvas(
-                            playerState: playerState,
-                            focusMode: focusMode,
-                            compactPlayer: compactPlayer,
-                            policy: policy,
-                            notifier: notifier,
-                          ),
+                            if (_showDebugLogs) _buildDebugConsole(playerState),
+                          ],
                         ),
-                        if (_showDebugLogs) _buildDebugConsole(playerState),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+            // Landscape and other short windows cannot fit the fixed chrome,
+            // a usable Scripture viewport, and the docked player at once.
+            const shortBodyHeight = 420.0;
+            if (constraints.maxHeight < shortBodyHeight) {
+              return SingleChildScrollView(
+                child: SizedBox(height: shortBodyHeight, child: playerColumn),
+              );
+            }
+            return playerColumn;
+          },
         ),
       ),
       // Keep playback above snackbars so Play stays tappable after a save.
@@ -1276,9 +1313,9 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
       key: const Key('scripture_text_box'),
       padding: EdgeInsets.fromLTRB(
         compactPlayer ? 14 : 20,
-        compactPlayer ? 10 : 16,
+        compactPlayer ? 8 : 16,
         compactPlayer ? 14 : 20,
-        compactPlayer ? 8 : 12,
+        compactPlayer ? 6 : 12,
       ),
       decoration: BoxDecoration(
         color: const Color(0xFF1E1B4B).withValues(alpha: 0.72),
@@ -1362,7 +1399,7 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
               ),
             ),
           ],
-          const SizedBox(height: 8),
+          SizedBox(height: compactPlayer ? 4 : 8),
           Expanded(
             child: KeyedSubtree(
               key: const Key('scripture_reading_viewport'),
@@ -1508,12 +1545,13 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
   }
 
   Widget _buildPassagePicker({
+    required WidgetRef sheetRef,
     required BuildContext sheetContext,
     required ScrollController scrollController,
   }) {
-    final playerState = ref.watch(chapterPlayerProvider);
-    final userPrefs = ref.watch(userPreferencesProvider);
-    final remoteConfig = ref.watch(remoteConfigProvider);
+    final playerState = sheetRef.watch(chapterPlayerProvider);
+    final userPrefs = sheetRef.watch(userPreferencesProvider);
+    final remoteConfig = sheetRef.watch(remoteConfigProvider);
 
     return SafeArea(
       child: ListView(
@@ -1754,46 +1792,48 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                SliderTheme(
-                  data: SliderThemeData(
-                    activeTrackColor: const Color(0xFFFBBF24),
-                    inactiveTrackColor: Colors.white12,
-                    thumbColor: const Color(0xFFFBBF24),
-                    trackHeight: 3,
-                    overlayShape: SliderComponentShape.noOverlay,
-                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
-                  ),
-                  child: Slider(
-                    min: 0,
-                    max: playerState.duration.inMilliseconds.toDouble() > 0
-                        ? playerState.duration.inMilliseconds.toDouble()
-                        : 1.0,
-                    value: playerState.position.inMilliseconds.toDouble().clamp(
-                      0.0,
-                      playerState.duration.inMilliseconds.toDouble() > 0
+                if (MediaQuery.sizeOf(context).height >= 500) ...[
+                  SliderTheme(
+                    data: SliderThemeData(
+                      activeTrackColor: const Color(0xFFFBBF24),
+                      inactiveTrackColor: Colors.white12,
+                      thumbColor: const Color(0xFFFBBF24),
+                      trackHeight: 3,
+                      overlayShape: SliderComponentShape.noOverlay,
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                    ),
+                    child: Slider(
+                      min: 0,
+                      max: playerState.duration.inMilliseconds.toDouble() > 0
                           ? playerState.duration.inMilliseconds.toDouble()
                           : 1.0,
+                      value: playerState.position.inMilliseconds.toDouble().clamp(
+                        0.0,
+                        playerState.duration.inMilliseconds.toDouble() > 0
+                            ? playerState.duration.inMilliseconds.toDouble()
+                            : 1.0,
+                      ),
+                      onChanged: (val) => notifier.seek(Duration(milliseconds: val.toInt())),
                     ),
-                    onChanged: (val) => notifier.seek(Duration(milliseconds: val.toInt())),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        _formatDuration(playerState.position),
-                        style: const TextStyle(fontSize: 10, color: Colors.white54),
-                      ),
-                      Text(
-                        _formatDuration(playerState.duration),
-                        style: const TextStyle(fontSize: 10, color: Colors.white54),
-                      ),
-                    ],
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          _formatDuration(playerState.position),
+                          style: const TextStyle(fontSize: 10, color: Colors.white54),
+                        ),
+                        Text(
+                          _formatDuration(playerState.duration),
+                          style: const TextStyle(fontSize: 10, color: Colors.white54),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
+                  const SizedBox(height: 4),
+                ],
                 Row(
                   children: [
                     Expanded(

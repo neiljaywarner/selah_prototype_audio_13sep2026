@@ -99,9 +99,11 @@ class _MemorizePracticePanelState extends State<MemorizePracticePanel> {
           child: fade,
         );
       }
+      final upper = maxHeight.isFinite && maxHeight > 0 ? maxHeight : 0.0;
+      final height = upper <= 0 ? 0.0 : viewportHeight.clamp(0.0, upper);
       return Align(
         alignment: Alignment.topCenter,
-        child: SizedBox(height: viewportHeight.clamp(snappedLineHeight, maxHeight), child: fade),
+        child: SizedBox(height: height, child: fade),
       );
     }
 
@@ -116,12 +118,10 @@ class _MemorizePracticePanelState extends State<MemorizePracticePanel> {
         final revealHeight = 32.0;
         final gap = compact ? 6.0 : 8.0;
         final rawRemaining = constraints.maxHeight - revealHeight - gap;
-        final remaining = fill
-            ? (rawRemaining < snappedLineHeight
-                      ? rawRemaining.clamp(1.0, snappedLineHeight)
-                      : rawRemaining)
-                  .clamp(1.0, constraints.maxHeight)
-            : snappedLineHeight * 6;
+        final maxHeight = constraints.maxHeight.isFinite && constraints.maxHeight > 0
+            ? constraints.maxHeight
+            : 0.0;
+        final remaining = fill ? rawRemaining.clamp(0.0, maxHeight) : snappedLineHeight * 6;
 
         return Column(
           key: const Key('memorize_practice_panel'),

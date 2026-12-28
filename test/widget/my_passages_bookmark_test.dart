@@ -31,6 +31,25 @@ void main() {
     expect(find.textContaining('John 3:16'), findsNothing);
   });
 
+  testWidgets('dismissing a search draft saves the passage still on screen', (tester) async {
+    await thePassagePlayingIs(tester, '1 Cor 13:4-7');
+    await tester.tap(find.byKey(const Key('open_passage_picker')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.byKey(const Key('passage_search_field')), 'John 3:16');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Close passage picker'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byKey(const Key('save_current_passage')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Saved "1 Cor 13:4-7" to My passages'), findsOneWidget);
+    expect(find.textContaining('John 3:16'), findsNothing);
+  });
+
   testWidgets('a saved single verse does not open the curated range', (tester) async {
     SharePassageWorld.reset();
     SharePassageWorld.savedPassages = const ['1 Cor 13:5'];
