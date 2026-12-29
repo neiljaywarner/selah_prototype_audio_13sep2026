@@ -43,6 +43,13 @@ import '../../../core/feedback/feedback_service.dart';
 import '../../../core/karaoke/timestamp_loader.dart';
 import '../../../core/remote_config/remote_config_service.dart';
 
+/// Whether internal debug log views are enabled at build time.
+const bool kEnableDebugLogs = bool.fromEnvironment('SELAH_DEBUG_LOGS');
+
+/// Returns true when internal debug logs should be exposed in the UI.
+bool shouldShowDebugLogs({required bool isDebugMode, bool optIn = kEnableDebugLogs}) =>
+    isDebugMode || optIn;
+
 class ChapterPlayerScreen extends ConsumerStatefulWidget {
   const ChapterPlayerScreen({super.key, this.initialShareUrl, this.readPlatformLink = true});
 
@@ -1031,9 +1038,13 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                   setState(() => _showDebugLogs = !_showDebugLogs);
                   break;
                 case 'logs':
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (context) => TalkerScreen(talker: AppLogger.talker)),
-                  );
+                  if (shouldShowDebugLogs(isDebugMode: kDebugMode)) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => TalkerScreen(talker: AppLogger.talker),
+                      ),
+                    );
+                  }
                   break;
               }
             },
@@ -1075,16 +1086,17 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
                   ],
                 ),
               ),
-              const PopupMenuItem(
-                value: 'logs',
-                child: Row(
-                  children: [
-                    Icon(Icons.monitor_heart_outlined, color: Colors.cyanAccent, size: 20),
-                    SizedBox(width: 12),
-                    Text('Talker Live Logs', style: TextStyle(color: Colors.white)),
-                  ],
+              if (shouldShowDebugLogs(isDebugMode: kDebugMode))
+                const PopupMenuItem(
+                  value: 'logs',
+                  child: Row(
+                    children: [
+                      Icon(Icons.monitor_heart_outlined, color: Colors.cyanAccent, size: 20),
+                      SizedBox(width: 12),
+                      Text('Talker Live Logs', style: TextStyle(color: Colors.white)),
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
         ],
