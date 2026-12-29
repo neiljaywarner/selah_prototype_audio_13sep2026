@@ -3,17 +3,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:selah_prototype_audio_13sep2026/src/app.dart';
+import 'package:selah_prototype_audio_13sep2026/src/core/preferences/user_preferences.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presentation/widgets/emoji_feedback_dialog.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presentation/widgets/passage_timing_feedback_bar.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
+  Future<void> pumpSelahApp(WidgetTester tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: const SelahApp(),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+  }
+
   testWidgets(
     'Selah core experience: launches, searches passage picker, switches Focus Mode, and opens Settings',
     (tester) async {
-      await tester.pumpWidget(const ProviderScope(child: SelahApp()));
-      await tester.pumpAndSettle(const Duration(seconds: 2));
+      await pumpSelahApp(tester);
 
       // 1. Verify header branding and default calm mode
       expect(find.text('SELAH'), findsOneWidget);
@@ -56,8 +69,7 @@ void main() {
   );
 
   testWidgets('1 Corinthians 13:4-7 passage meditation & timing feedback bar', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: SelahApp()));
-    await tester.pumpAndSettle(const Duration(seconds: 2));
+    await pumpSelahApp(tester);
 
     final cor13Chip = find.textContaining('1 Cor 13:4');
     expect(cor13Chip, findsWidgets);
@@ -69,8 +81,7 @@ void main() {
   });
 
   testWidgets('Prayer & Feedback streamlined flow from AppBar More Options', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: SelahApp()));
-    await tester.pumpAndSettle(const Duration(seconds: 2));
+    await pumpSelahApp(tester);
 
     final moreOptions = find.byIcon(Icons.more_vert_rounded);
     if (moreOptions.evaluate().isNotEmpty) {

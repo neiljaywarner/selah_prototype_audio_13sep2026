@@ -77,8 +77,19 @@ jobs:
           add_define ESV_API_KEY "$ESV_API_KEY"
           flutter build web --release "${defines[@]}"
 
+      - name: Check Firebase preview deploy secret
+        id: firebase_secret
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SELAHWORDAPP }}
+        run: |
+          if [ -n "$FIREBASE_SA" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Deploy to Firebase Hosting Preview Channel
-        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SELAHWORDAPP != '' }}
+        if: steps.firebase_secret.outputs.configured == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         id: deploy
         with:
