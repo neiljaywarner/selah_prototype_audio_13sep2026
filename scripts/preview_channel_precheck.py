@@ -55,7 +55,7 @@ def check_no_secrets():
             log(f"Skipping binary/unreadable file: {f}")
 
 def check_flutter_analyze():
-    run_command(["flutter", "analyze", "--no-fatal-infos"], "Static Analysis (flutter analyze --no-fatal-infos)")
+    run_command(["flutter", "analyze"], "Static Analysis (flutter analyze)")
 
 def check_flutter_test():
     run_command(["flutter", "test"], "Test Suite (flutter test)")

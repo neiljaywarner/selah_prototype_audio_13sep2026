@@ -40,7 +40,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze Dart code
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze
 
       - name: Run full dark-box widget, BDD, and unit test suite
         run: flutter test --reporter compact
