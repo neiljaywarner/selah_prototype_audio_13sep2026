@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Clean, unobtrusive indicator badge showing whether audio/scripture is served
 /// from local bundled offline assets, cached scripture, or live online streaming.
