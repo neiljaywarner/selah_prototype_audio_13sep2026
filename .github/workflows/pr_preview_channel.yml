@@ -39,8 +39,11 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Run share-passage unit and BDD tests
-        run: flutter test test/unit/passage_share_link_test.dart test/unit/shared_range_text_test.dart test/features/share_a_passage_test.dart test/features/receive_shared_passage_test.dart test/features/receive_john_16_test.dart
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run full dark-box widget, BDD, and unit test suite
+        run: flutter test --reporter compact
 
       - name: AI Pre-Deployment Safety & Quality Scan
         run: python3 scripts/preview_channel_precheck.py
