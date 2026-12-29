@@ -1678,7 +1678,15 @@ class _ChapterPlayerScreenState extends ConsumerState<ChapterPlayerScreen> {
               selectedTopic: _selectedTopic,
               activeReference: playerState.currentChapter.reference,
               onTopicSelected: (topic) {
+                final topicChanged = topic.id != _selectedTopic.id;
                 setState(() => _selectedTopic = topic);
+                if (topicChanged) {
+                  unawaited(
+                    ref
+                        .read(chapterPlayerProvider.notifier)
+                        .pauseIfActive(reason: 'topic_tab_switch'),
+                  );
+                }
                 _notifyPassagePicker();
               },
               onChapterSelected: _showSelectedPassage,
