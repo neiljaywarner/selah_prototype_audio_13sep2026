@@ -77,6 +77,11 @@ void main() {
     _expectShare(launcher.last, quoteLoadedWords: quoteLoadedWords);
     expect($(RegExp('Link ready to share: 1 Cor 13:4-7')), findsOneWidget);
 
+    await $(#open_passage_picker).scrollTo();
+    await $(#open_passage_picker).tap();
+    await $.pump(const Duration(milliseconds: 400));
+    expect($(#passage_picker_sheet), findsOneWidget);
+
     await $(#open_my_passages).scrollTo();
     await $(#open_my_passages).tap();
     await $.pump(const Duration(milliseconds: 400));
