@@ -10,10 +10,8 @@ extension FocusModeX on FocusMode {
   };
 
   String get description => switch (this) {
-    FocusMode.meditateFirst =>
-      'Calm passage listening and distraction-free reading',
-    FocusMode.memorizeFirst =>
-      'Verse recall, first-letter cues, and loop-friendly practice',
+    FocusMode.meditateFirst => 'Calm passage listening and distraction-free reading',
+    FocusMode.memorizeFirst => 'Verse recall, first-letter cues, and loop-friendly practice',
   };
 
   bool get isMeditateFirst => this == FocusMode.meditateFirst;

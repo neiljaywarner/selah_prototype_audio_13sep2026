@@ -37,55 +37,58 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (call) async => '/tmp');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (call) async => 1);
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('com.ryanheise.just_audio.methods'),
-          (call) async {
-            if (call.method == 'init') {
-              final id = (call.arguments as Map?)?['id'] as String? ?? 'test-player';
-              TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-                  .setMockMethodCallHandler(
-                    MethodChannel('com.ryanheise.just_audio.methods.$id'),
-                    (playerCall) async {
-                      if (playerCall.method == 'load') {
-                        final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-                        const codec = StandardMethodCodec();
-                        final event = <String, dynamic>{
-                          'processingState': 3,
-                          'updateTime': DateTime.now().millisecondsSinceEpoch,
-                          'updatePosition': 0,
-                          'bufferedPosition': 0,
-                          'duration': 10000000,
-                          'icyMetadata': null,
-                          'currentIndex': 0,
-                          'androidAudioSessionId': null,
-                        };
-                        messenger.handlePlatformMessage(
-                          'com.ryanheise.just_audio.events.$id',
-                          codec.encodeSuccessEnvelope(event),
-                          (_) {},
-                        );
-                        return {'duration': 10000000};
-                      }
-                      if (playerCall.method == 'play') return {};
-                      if (playerCall.method == 'pause') return {};
-                      if (playerCall.method == 'stop') return {};
-                      if (playerCall.method == 'setVolume') return {};
-                      return {};
-                    },
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => '/tmp',
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('flutter_tts'),
+      (call) async => 1,
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('com.ryanheise.just_audio.methods'),
+      (call) async {
+        if (call.method == 'init') {
+          final id = (call.arguments as Map?)?['id'] as String? ?? 'test-player';
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(MethodChannel('com.ryanheise.just_audio.methods.$id'), (
+                playerCall,
+              ) async {
+                if (playerCall.method == 'load') {
+                  final messenger =
+                      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+                  const codec = StandardMethodCodec();
+                  final event = <String, dynamic>{
+                    'processingState': 3,
+                    'updateTime': DateTime.now().millisecondsSinceEpoch,
+                    'updatePosition': 0,
+                    'bufferedPosition': 0,
+                    'duration': 10000000,
+                    'icyMetadata': null,
+                    'currentIndex': 0,
+                    'androidAudioSessionId': null,
+                  };
+                  messenger.handlePlatformMessage(
+                    'com.ryanheise.just_audio.events.$id',
+                    codec.encodeSuccessEnvelope(event),
+                    (_) {},
                   );
-              return {'id': id};
-            }
-            if (call.method == 'load') {
-              return {'duration': 10000000};
-            }
-            return {};
-          },
-        );
+                  return {'duration': 10000000};
+                }
+                if (playerCall.method == 'play') return {};
+                if (playerCall.method == 'pause') return {};
+                if (playerCall.method == 'stop') return {};
+                if (playerCall.method == 'setVolume') return {};
+                return {};
+              });
+          return {'id': id};
+        }
+        if (call.method == 'load') {
+          return {'duration': 10000000};
+        }
+        return {};
+      },
+    );
   });
 
   group('ChapterPlayerNotifier Unit Tests', () {
@@ -100,15 +103,11 @@ void main() {
     });
 
     test('Initial state respects persisted translation from SharedPreferences', () async {
-      SharedPreferences.setMockInitialValues({
-        UserPreferences.lastTranslationKey: 'NIV',
-      });
+      SharedPreferences.setMockInitialValues({UserPreferences.lastTranslationKey: 'NIV'});
       final prefs = await SharedPreferences.getInstance();
 
       final container = ProviderContainer(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-        ],
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       );
       addTearDown(container.dispose);
 
@@ -122,9 +121,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
 
       final container = ProviderContainer(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-        ],
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       );
       addTearDown(container.dispose);
 
@@ -249,7 +246,10 @@ void main() {
       final pauseEvents = loggedEvents.where((e) => e['event'] == 'playback_stopped').toList();
       expect(pauseEvents, isNotEmpty);
       expect(pauseEvents.last['reason'], equals('user_pause'));
-      expect(pauseEvents.last['passage'], equals(container.read(chapterPlayerProvider).currentChapter.reference));
+      expect(
+        pauseEvents.last['passage'],
+        equals(container.read(chapterPlayerProvider).currentChapter.reference),
+      );
 
       await notifier.play();
       expect(container.read(chapterPlayerProvider).isPlaying, isTrue);
@@ -263,34 +263,40 @@ void main() {
       expect(stopEvents.last['reason'], equals('user_action'));
     });
 
-    test('a present_passage stop does not clear playback that started while it was pending', () async {
-      final gate = _TtsStopGate()..install();
-      addTearDown(gate.restore);
+    test(
+      'a present_passage stop does not clear playback that started while it was pending',
+      () async {
+        final gate = _TtsStopGate()..install();
+        addTearDown(gate.restore);
 
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final notifier = container.read(chapterPlayerProvider.notifier);
-      await pumpEventQueue();
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        final notifier = container.read(chapterPlayerProvider.notifier);
+        await pumpEventQueue();
 
-      final passage = PassageShareLink.tryParse('1 Cor 13:4-7');
-      expect(passage, isNotNull);
-      final stopsBeforeOpen = gate.stops.length;
-      notifier.presentSharedPassage(passage!);
-      await gate.waitForCount(stopsBeforeOpen + 1);
+        final passage = PassageShareLink.tryParse('1 Cor 13:4-7');
+        expect(passage, isNotNull);
+        final stopsBeforeOpen = gate.stops.length;
+        notifier.presentSharedPassage(passage!);
+        await gate.waitForCount(stopsBeforeOpen + 1);
 
-      final openedRequest = notifier.passageRequestId;
-      final playback = notifier.play();
-      await gate.waitForCount(stopsBeforeOpen + 2);
-      expect(notifier.passageRequestId, greaterThan(openedRequest));
+        final openedRequest = notifier.passageRequestId;
+        final playback = notifier.play();
+        await gate.waitForCount(stopsBeforeOpen + 2);
+        expect(notifier.passageRequestId, greaterThan(openedRequest));
 
-      await gate.releaseExcept(stopsBeforeOpen, until: () => container.read(chapterPlayerProvider).isPlaying);
-      expect(container.read(chapterPlayerProvider).isPlaying, isTrue);
+        await gate.releaseExcept(
+          stopsBeforeOpen,
+          until: () => container.read(chapterPlayerProvider).isPlaying,
+        );
+        expect(container.read(chapterPlayerProvider).isPlaying, isTrue);
 
-      gate.complete(stopsBeforeOpen);
-      await pumpEventQueue();
-      await playback;
-      expect(container.read(chapterPlayerProvider).isPlaying, isTrue);
-    });
+        gate.complete(stopsBeforeOpen);
+        await pumpEventQueue();
+        await playback;
+        expect(container.read(chapterPlayerProvider).isPlaying, isTrue);
+      },
+    );
   });
 }
 
@@ -301,15 +307,17 @@ class _TtsStopGate {
   var _passThrough = false;
 
   void install() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (call) async {
-      if (call.method == 'stop' && !_passThrough) {
-        final pending = Completer<dynamic>();
-        stops.add(pending);
-        return pending.future;
-      }
-      return 1;
-    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('flutter_tts'),
+      (call) async {
+        if (call.method == 'stop' && !_passThrough) {
+          final pending = Completer<dynamic>();
+          stops.add(pending);
+          return pending.future;
+        }
+        return 1;
+      },
+    );
   }
 
   Future<void> waitForCount(int count) async {
@@ -346,8 +354,9 @@ class _TtsStopGate {
     for (final pending in stops) {
       if (!pending.isCompleted) pending.complete(1);
     }
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (call) async => 1);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('flutter_tts'),
+      (call) async => 1,
+    );
   }
 }
-

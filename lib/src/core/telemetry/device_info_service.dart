@@ -1,8 +1,10 @@
 import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:dio/dio.dart';
+
 import '../logging/app_logger.dart';
 import '../analytics/web_gtag_helper.dart';
 
@@ -75,7 +77,8 @@ class AppDeviceInfoService {
 
     // Resolve public IP address for triage attribution (with 2-second timeout)
     try {
-      final dio = dioClient ??
+      final dio =
+          dioClient ??
           Dio(
             BaseOptions(
               connectTimeout: const Duration(seconds: 2),

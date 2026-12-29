@@ -34,8 +34,7 @@ class PassageShareMessage {
     required int bookVerses,
     required int bookChapters,
   }) {
-    if (verseSpan != null &&
-        (verseSpan < 1 || verseSpan > kCrosswayMaxQuotedVerses)) {
+    if (verseSpan != null && (verseSpan < 1 || verseSpan > kCrosswayMaxQuotedVerses)) {
       return false;
     }
     if (verseSpan == null) return bookChapters >= 3;
@@ -128,16 +127,8 @@ class PassageShareMessage {
   }) {
     if (body == null) {
       final attribution = _shortAttribution(fallbackAttribution);
-      final parts = <String>[
-        'Listen to $canonical in Selah',
-        url,
-        ?attribution,
-      ];
-      return (
-        message: parts.join('\n'),
-        attribution: attribution,
-        includesVerseText: false,
-      );
+      final parts = <String>['Listen to $canonical in Selah', url, ?attribution];
+      return (message: parts.join('\n'), attribution: attribution, includesVerseText: false);
     }
     final message =
         'Listen to $canonical in Selah\n'
@@ -148,11 +139,7 @@ class PassageShareMessage {
         '$url\n'
         '\n'
         '$quotedNotice';
-    return (
-      message: message,
-      attribution: quotedNotice,
-      includesVerseText: true,
-    );
+    return (message: message, attribution: quotedNotice, includesVerseText: true);
   }
 
   static String? _normalize(String? raw) {
@@ -179,9 +166,7 @@ class PassageShareMessage {
       return text.substring(0, text.length - suffix.length).trimRight();
     }
     if (text.endsWith(kEsvShortCopyright)) {
-      return text
-          .substring(0, text.length - kEsvShortCopyright.length)
-          .trimRight();
+      return text.substring(0, text.length - kEsvShortCopyright.length).trimRight();
     }
     return text;
   }

@@ -17,7 +17,11 @@ void main() {
         final transDir = Directory('${timestampDir.path}/$translation');
         expect(transDir.existsSync(), isTrue, reason: '$translation directory must exist');
 
-        final files = transDir.listSync().whereType<File>().where((f) => f.path.endsWith('.json')).toList();
+        final files = transDir
+            .listSync()
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.json'))
+            .toList();
         expect(files, isNotEmpty, reason: '$translation must contain timestamp files');
 
         for (final file in files) {
@@ -42,7 +46,11 @@ void main() {
 
             if (prevEndMs > 0) {
               // Ensure verses are monotonically ascending
-              expect(verse, greaterThan(prevVerse), reason: '${file.path} verse sequence must ascend');
+              expect(
+                verse,
+                greaterThan(prevVerse),
+                reason: '${file.path} verse sequence must ascend',
+              );
               // Allow at most 200ms overlap for transition smoothing
               expect(
                 startMs,
@@ -73,40 +81,43 @@ void main() {
       }
     });
 
-    test('Matthew 11:28–30 (BSB & WEB) starts at calibrated chapter offset, not verse 19', () async {
-      final bsbMat = File('assets/timestamps/BSB/MAT_11.json');
-      final webMat = File('assets/timestamps/WEB/MAT_11.json');
+    test(
+      'Matthew 11:28–30 (BSB & WEB) starts at calibrated chapter offset, not verse 19',
+      () async {
+        final bsbMat = File('assets/timestamps/BSB/MAT_11.json');
+        final webMat = File('assets/timestamps/WEB/MAT_11.json');
 
-      final bsbList = (jsonDecode(await bsbMat.readAsString()) as List)
-          .map((e) => VerseTimestamp.fromJson(e))
-          .toList();
-      final webList = (jsonDecode(await webMat.readAsString()) as List)
-          .map((e) => VerseTimestamp.fromJson(e))
-          .toList();
+        final bsbList = (jsonDecode(await bsbMat.readAsString()) as List)
+            .map((e) => VerseTimestamp.fromJson(e))
+            .toList();
+        final webList = (jsonDecode(await webMat.readAsString()) as List)
+            .map((e) => VerseTimestamp.fromJson(e))
+            .toList();
 
-      // Regression protection: old buggy value was 148,000ms (verse 19 "drinking")
-      expect(
-        bsbList.first.startMs,
-        greaterThanOrEqualTo(250000),
-        reason: 'BSB Matt 11:28 must start at ~257.5s, not 148s',
-      );
-      expect(
-        bsbList.last.endMs,
-        lessThanOrEqualTo(280000),
-        reason: 'BSB Matt 11:30 must end before chapter finishes at 279.3s',
-      );
+        // Regression protection: old buggy value was 148,000ms (verse 19 "drinking")
+        expect(
+          bsbList.first.startMs,
+          greaterThanOrEqualTo(250000),
+          reason: 'BSB Matt 11:28 must start at ~257.5s, not 148s',
+        );
+        expect(
+          bsbList.last.endMs,
+          lessThanOrEqualTo(280000),
+          reason: 'BSB Matt 11:30 must end before chapter finishes at 279.3s',
+        );
 
-      expect(
-        webList.first.startMs,
-        greaterThanOrEqualTo(235000),
-        reason: 'WEB Matt 11:28 must start at ~238.4s, not 148s',
-      );
-      expect(
-        webList.last.endMs,
-        lessThanOrEqualTo(253000),
-        reason: 'WEB Matt 11:30 must end before chapter finishes at 252.6s',
-      );
-    });
+        expect(
+          webList.first.startMs,
+          greaterThanOrEqualTo(235000),
+          reason: 'WEB Matt 11:28 must start at ~238.4s, not 148s',
+        );
+        expect(
+          webList.last.endMs,
+          lessThanOrEqualTo(253000),
+          reason: 'WEB Matt 11:30 must end before chapter finishes at 252.6s',
+        );
+      },
+    );
 
     test('Romans 8:31–39 (BSB & WEB) starts at calibrated chapter offset, not verse 25', () async {
       final bsbRom = File('assets/timestamps/BSB/ROM_8.json');
@@ -145,13 +156,19 @@ void main() {
 
     test('All curated excerpts in kCuratedExcerpts yield valid ClipWindows', () async {
       for (final excerpt in kCuratedExcerpts) {
-        final bsbFile = File('assets/timestamps/BSB/${excerpt.bookCode}_${excerpt.chapterNumber}.json');
+        final bsbFile = File(
+          'assets/timestamps/BSB/${excerpt.bookCode}_${excerpt.chapterNumber}.json',
+        );
         if (bsbFile.existsSync()) {
           final list = (jsonDecode(await bsbFile.readAsString()) as List)
               .map((e) => VerseTimestamp.fromJson(e))
               .toList();
           final window = excerpt.clipWindow(list);
-          expect(window, isNotNull, reason: 'ClipWindow for BSB ${excerpt.displayTitle} must not be null');
+          expect(
+            window,
+            isNotNull,
+            reason: 'ClipWindow for BSB ${excerpt.displayTitle} must not be null',
+          );
           expect(window!.end, greaterThan(window.start));
           final duration = window.end - window.start;
           expect(

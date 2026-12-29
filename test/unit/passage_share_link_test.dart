@@ -41,8 +41,10 @@ void main() {
           'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/index.html?debug=1',
         ),
       );
-      expect(pages,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=1+Cor+13:4-7');
+      expect(
+        pages,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=1+Cor+13:4-7',
+      );
     });
 
     test('parses the share token, a full URL, and percent-encoding', () {

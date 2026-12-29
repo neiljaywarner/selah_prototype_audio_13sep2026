@@ -22,11 +22,7 @@ class FocusModeNotifier extends Notifier<FocusMode> {
         _applyAudioDefaults(previous);
       }
     } catch (error, stackTrace) {
-      AppLogger.error(
-        'Focus Mode could not be saved',
-        error: error,
-        stackTrace: stackTrace,
-      );
+      AppLogger.error('Focus Mode could not be saved', error: error, stackTrace: stackTrace);
       state = previous;
       _applyAudioDefaults(previous);
     }
@@ -41,6 +37,4 @@ class FocusModeNotifier extends Notifier<FocusMode> {
   }
 }
 
-final focusModeProvider = NotifierProvider<FocusModeNotifier, FocusMode>(
-  FocusModeNotifier.new,
-);
+final focusModeProvider = NotifierProvider<FocusModeNotifier, FocusMode>(FocusModeNotifier.new);

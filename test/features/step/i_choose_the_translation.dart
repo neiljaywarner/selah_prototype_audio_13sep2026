@@ -11,9 +11,7 @@ Future<void> iChooseTheTranslation(WidgetTester tester, String code) async {
   await tester.tap(label.last);
   await tester.pump();
 
-  final container = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  );
+  final container = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)));
   for (var i = 0; i < 40; i++) {
     await tester.pump(const Duration(milliseconds: 200));
     if (!container.read(chapterPlayerProvider).isLoading) break;

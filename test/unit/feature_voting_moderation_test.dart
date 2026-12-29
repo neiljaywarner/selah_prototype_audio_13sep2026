@@ -51,20 +51,23 @@ void main() {
       }
     });
 
-    test('fetchFeatures includes unapproved proposals when includePending is true (Curator Mode)', () async {
-      final service = FeatureVotingService();
-      await service.proposeFeature(
-        title: 'Breathe Bar Pulse',
-        description: 'Paced breath indicator.',
-      );
+    test(
+      'fetchFeatures includes unapproved proposals when includePending is true (Curator Mode)',
+      () async {
+        final service = FeatureVotingService();
+        await service.proposeFeature(
+          title: 'Breathe Bar Pulse',
+          description: 'Paced breath indicator.',
+        );
 
-      final curatorFeatures = await service.fetchFeatures(includePending: true);
-      expect(
-        curatorFeatures.any((f) => f.title == 'Breathe Bar Pulse'),
-        isTrue,
-        reason: 'Curator mode must reveal pending proposals for moderation',
-      );
-    });
+        final curatorFeatures = await service.fetchFeatures(includePending: true);
+        expect(
+          curatorFeatures.any((f) => f.title == 'Breathe Bar Pulse'),
+          isTrue,
+          reason: 'Curator mode must reveal pending proposals for moderation',
+        );
+      },
+    );
 
     test('Curator can approve a pending proposal to make it public', () async {
       final service = FeatureVotingService();
@@ -135,17 +138,14 @@ void main() {
       expect(fromJson.isApproved, isFalse);
       expect(fromJson.status, equals('pending_approval'));
 
-      final fromFirestore = RoadmapFeatureItem.fromFirestoreJson(
-        'test_item',
-        {
-          'title': {'stringValue': 'Test Feature'},
-          'description': {'stringValue': 'Testing description'},
-          'targetVersion': {'stringValue': 'v0.4'},
-          'votes': {'integerValue': '12'},
-          'approved': {'booleanValue': true},
-          'status': {'stringValue': 'approved'},
-        },
-      );
+      final fromFirestore = RoadmapFeatureItem.fromFirestoreJson('test_item', {
+        'title': {'stringValue': 'Test Feature'},
+        'description': {'stringValue': 'Testing description'},
+        'targetVersion': {'stringValue': 'v0.4'},
+        'votes': {'integerValue': '12'},
+        'approved': {'booleanValue': true},
+        'status': {'stringValue': 'approved'},
+      });
       expect(fromFirestore.isApproved, isTrue);
       expect(fromFirestore.status, equals('approved'));
     });

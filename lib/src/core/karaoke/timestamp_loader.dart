@@ -72,10 +72,7 @@ class TimestampLoaderService {
   };
 
   /// Returns true if the requested book and chapter have local WhisperX timestamps.
-  static bool hasTimestampsFor({
-    required String bookCode,
-    required int chapterNumber,
-  }) {
+  static bool hasTimestampsFor({required String bookCode, required int chapterNumber}) {
     final key = '${bookCode.toUpperCase()}_$chapterNumber';
     return _knownTimestampRanges.containsKey(key);
   }
@@ -196,12 +193,7 @@ class TimestampLoaderService {
           ? totalMs
           : (currentMs + verseShareMs - pauseMs).clamp(startMs + 500, totalMs);
 
-      result.add(VerseTimestamp(
-        verse: v.verseNum,
-        text: v.text,
-        startMs: startMs,
-        endMs: endMs,
-      ));
+      result.add(VerseTimestamp(verse: v.verseNum, text: v.text, startMs: startMs, endMs: endMs));
 
       currentMs = (currentMs + verseShareMs).clamp(0, totalMs);
     }

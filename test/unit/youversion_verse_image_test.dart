@@ -36,8 +36,7 @@ void main() {
     'data': [
       {
         'id': 'img_1co13',
-        'image_url':
-            'https://cdn.youversion.com/images/base/abc/1080x1920.jpg?v=1',
+        'image_url': 'https://cdn.youversion.com/images/base/abc/1080x1920.jpg?v=1',
         'passage_id': '1CO.13.4-7',
         'attribution': '© YouVersion',
         'language_tag': 'en',
@@ -62,22 +61,19 @@ void main() {
   });
 
   group('VerseArtImage', () {
-    test(
-      'parses response JSON and builds rendition URL preserving query params',
-      () {
-        final image = VerseArtImage.tryFromJson(
-          (sampleResponse['data'] as List).first as Map<String, dynamic>,
-        );
-        expect(image, isNotNull);
-        expect(image!.attribution, '© YouVersion');
-        expect(image.passageId, '1CO.13.4-7');
-        final cardUri = image.renditionUrl(VerseArtSize.card);
-        expect(cardUri.queryParameters['v'], '1');
-        expect(cardUri.queryParameters['size'], 'card');
-        final fullUri = image.renditionUrl(VerseArtSize.full);
-        expect(fullUri.queryParameters['size'], 'full');
-      },
-    );
+    test('parses response JSON and builds rendition URL preserving query params', () {
+      final image = VerseArtImage.tryFromJson(
+        (sampleResponse['data'] as List).first as Map<String, dynamic>,
+      );
+      expect(image, isNotNull);
+      expect(image!.attribution, '© YouVersion');
+      expect(image.passageId, '1CO.13.4-7');
+      final cardUri = image.renditionUrl(VerseArtSize.card);
+      expect(cardUri.queryParameters['v'], '1');
+      expect(cardUri.queryParameters['size'], 'card');
+      final fullUri = image.renditionUrl(VerseArtSize.full);
+      expect(fullUri.queryParameters['size'], 'full');
+    });
   });
 
   group('YouVersionVerseImageClient', () {
@@ -114,24 +110,21 @@ void main() {
       expect(req.headers['X-YVP-App-Key'], 'test-dev-key-123');
     });
 
-    test(
-      'configured proxyBaseUrl omits X-YVP-App-Key from client request',
-      () async {
-        final adapter = _RecordingAdapter(sampleResponse);
-        final client = YouVersionVerseImageClient(
-          dio: Dio()..httpClientAdapter = adapter,
-          appKey: 'should-not-be-sent',
-          proxyBaseUrl: 'https://proxy.selahword.app/yvp/',
-        );
+    test('configured proxyBaseUrl omits X-YVP-App-Key from client request', () async {
+      final adapter = _RecordingAdapter(sampleResponse);
+      final client = YouVersionVerseImageClient(
+        dio: Dio()..httpClientAdapter = adapter,
+        appKey: 'should-not-be-sent',
+        proxyBaseUrl: 'https://proxy.selahword.app/yvp/',
+      );
 
-        final results = await client.fetchForReference('Psalm 23');
-        expect(results, hasLength(1));
-        final req = adapter.requests.single;
-        expect(req.uri.host, 'proxy.selahword.app');
-        expect(req.uri.path, '/yvp/images');
-        expect(req.uri.queryParameters['passage_id'], 'PSA.23.1');
-        expect(req.headers.containsKey('X-YVP-App-Key'), isFalse);
-      },
-    );
+      final results = await client.fetchForReference('Psalm 23');
+      expect(results, hasLength(1));
+      final req = adapter.requests.single;
+      expect(req.uri.host, 'proxy.selahword.app');
+      expect(req.uri.path, '/yvp/images');
+      expect(req.uri.queryParameters['passage_id'], 'PSA.23.1');
+      expect(req.headers.containsKey('X-YVP-App-Key'), isFalse);
+    });
   });
 }

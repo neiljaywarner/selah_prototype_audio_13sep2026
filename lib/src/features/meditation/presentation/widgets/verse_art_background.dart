@@ -72,10 +72,7 @@ class VerseArtBackground extends StatelessWidget {
                   label: 'Image credit: ${activeImage.attribution}',
                   child: Container(
                     key: const Key('verse_art_attribution'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.45),
                       borderRadius: BorderRadius.circular(8),

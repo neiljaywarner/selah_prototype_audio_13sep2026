@@ -15,13 +15,7 @@ final publicDomainPassageTextProvider = Provider<PublicDomainPassageText>(
 
 class PublicDomainPassageText {
   PublicDomainPassageText({Dio? dio})
-      : _dio = dio ??
-            Dio(
-              BaseOptions(
-                connectTimeout: _timeout,
-                receiveTimeout: _timeout,
-              ),
-            );
+    : _dio = dio ?? Dio(BaseOptions(connectTimeout: _timeout, receiveTimeout: _timeout));
 
   final Dio _dio;
 
@@ -42,11 +36,7 @@ class PublicDomainPassageText {
       final res = await _dio.get<dynamic>(
         'https://bible.helloao.org/api/$helloAoId/${bookCode.toUpperCase()}/$chapterNumber.json',
       );
-      return textFromHelloAoBody(
-        res.data,
-        startVerse: startVerse,
-        endVerse: endVerse,
-      );
+      return textFromHelloAoBody(res.data, startVerse: startVerse, endVerse: endVerse);
     } catch (_) {
       return null;
     }

@@ -29,7 +29,8 @@ class BundledAudioService {
   /// Returns the asset path (e.g. 'assets/audio/BSB/MAT_11.mp3') if bundled, or null.
   static String? getBundledAudioPath(String translation, String bookCode, int chapterNumber) {
     if (!hasBundledAudio(translation, bookCode, chapterNumber)) return null;
-    final path = 'assets/audio/${translation.toUpperCase()}/${bookCode.toUpperCase()}_$chapterNumber.mp3';
+    final path =
+        'assets/audio/${translation.toUpperCase()}/${bookCode.toUpperCase()}_$chapterNumber.mp3';
     AppLogger.info('Found bundled human narrator audio: $path');
     return path;
   }

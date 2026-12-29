@@ -5,16 +5,10 @@ import '../constants/bible_canon.dart';
 /// Optional local-dev key for YouVersion Platform (`X-YVP-App-Key`).
 ///
 /// Do NOT embed a production key in web builds; prefer [kYvpProxyBaseUrl].
-const String kYvpAppKey = String.fromEnvironment(
-  'YVP_APP_KEY',
-  defaultValue: '',
-);
+const String kYvpAppKey = String.fromEnvironment('YVP_APP_KEY', defaultValue: '');
 
 /// Optional edge-proxy base URL that holds `YVP_APP_KEY` server-side.
-const String kYvpProxyBaseUrl = String.fromEnvironment(
-  'YVP_PROXY_BASE_URL',
-  defaultValue: '',
-);
+const String kYvpProxyBaseUrl = String.fromEnvironment('YVP_PROXY_BASE_URL', defaultValue: '');
 
 /// Rendition sizes supported by YouVersion Platform CDN `image_url?size=...`.
 enum VerseArtSize {
@@ -49,9 +43,8 @@ class VerseArtImage {
   final double aspectRatio;
 
   /// Appends or overrides `?size=thumb|card|full` without dropping existing params.
-  Uri renditionUrl(VerseArtSize size) => imageUrl.replace(
-    queryParameters: {...imageUrl.queryParameters, 'size': size.queryValue},
-  );
+  Uri renditionUrl(VerseArtSize size) =>
+      imageUrl.replace(queryParameters: {...imageUrl.queryParameters, 'size': size.queryValue});
 
   static VerseArtImage? tryFromJson(Map<String, dynamic> json) {
     final id = json['id']?.toString().trim() ?? '';
@@ -62,9 +55,7 @@ class VerseArtImage {
     }
     final width = (json['width'] as num?)?.toInt() ?? 0;
     final height = (json['height'] as num?)?.toInt() ?? 0;
-    final ratio =
-        (json['aspect_ratio'] as num?)?.toDouble() ??
-        (height > 0 ? width / height : 1.0);
+    final ratio = (json['aspect_ratio'] as num?)?.toDouble() ?? (height > 0 ? width / height : 1.0);
     return VerseArtImage(
       id: id,
       imageUrl: uri,
@@ -138,8 +129,7 @@ class YouVersionVerseImageClient {
   final String proxyBaseUrl;
 
   bool get isConfigured =>
-      proxyBaseUrl.trim().isNotEmpty ||
-      (appKey.trim().isNotEmpty && appKey.trim() != 'REDACTED');
+      proxyBaseUrl.trim().isNotEmpty || (appKey.trim().isNotEmpty && appKey.trim() != 'REDACTED');
 
   bool get usesProxy => proxyBaseUrl.trim().isNotEmpty;
 
@@ -153,22 +143,14 @@ class YouVersionVerseImageClient {
     final passageId = toYvpPassageId(reference);
     if (passageId == null) return const [];
 
-    final base = usesProxy
-        ? proxyBaseUrl.trim().replaceAll(RegExp(r'/+$'), '')
-        : apiBaseUrl;
-    final uri = Uri.parse('$base/images').replace(
-      queryParameters: {
-        'passage_id': passageId,
-        'language_ranges[]': languageRanges,
-      },
-    );
+    final base = usesProxy ? proxyBaseUrl.trim().replaceAll(RegExp(r'/+$'), '') : apiBaseUrl;
+    final uri = Uri.parse('$base/images')
+        .replace(queryParameters: {'passage_id': passageId, 'language_ranges[]': languageRanges});
 
     try {
       final response = await _dio.getUri<Map<String, dynamic>>(
         uri,
-        options: usesProxy
-            ? null
-            : Options(headers: {'X-YVP-App-Key': appKey.trim()}),
+        options: usesProxy ? null : Options(headers: {'X-YVP-App-Key': appKey.trim()}),
       );
       final data = response.data?['data'];
       if (data is! List) return const [];

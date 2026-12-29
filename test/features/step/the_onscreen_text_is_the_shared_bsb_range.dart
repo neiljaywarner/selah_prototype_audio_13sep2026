@@ -5,9 +5,8 @@ import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presenta
 
 /// Usage: the on-screen text is the shared BSB range {'Rest in God alone, O my soul'}
 Future<void> theOnscreenTextIsTheSharedBsbRange(WidgetTester tester, String wording) async {
-  final state = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  ).read(chapterPlayerProvider);
+  final state = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+      .read(chapterPlayerProvider);
   expect(
     find.textContaining(wording),
     findsWidgets,

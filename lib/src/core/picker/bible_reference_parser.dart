@@ -5,14 +5,12 @@ class ParsedBibleReference {
   final int chapter;
   final int? verse;
 
-  const ParsedBibleReference({
-    required this.book,
-    required this.chapter,
-    this.verse,
-  });
+  const ParsedBibleReference({required this.book, required this.chapter, this.verse});
 
-  String get displayName => verse != null ? '${book.name} $chapter:$verse' : '${book.name} $chapter';
-  String get codeReference => verse != null ? '${book.code}.$chapter.$verse' : '${book.code}.$chapter';
+  String get displayName =>
+      verse != null ? '${book.name} $chapter:$verse' : '${book.name} $chapter';
+  String get codeReference =>
+      verse != null ? '${book.code}.$chapter.$verse' : '${book.code}.$chapter';
 }
 
 class BibleReferenceParser {
@@ -54,13 +52,7 @@ class BibleReferenceParser {
 
     for (final book in matchedBooks) {
       final safeChapter = chapterPart.clamp(1, book.totalChapters);
-      results.add(
-        ParsedBibleReference(
-          book: book,
-          chapter: safeChapter,
-          verse: versePart,
-        ),
-      );
+      results.add(ParsedBibleReference(book: book, chapter: safeChapter, verse: versePart));
     }
 
     return results;
@@ -83,7 +75,9 @@ class BibleReferenceParser {
     final canonical = BibleCanon.findExactBook(clean) ?? BibleCanon.findBook(clean);
     if (canonical != null) return [canonical];
 
-    final exact = BibleCanon.books.where((b) => b.code == clean || b.name.toUpperCase() == clean).toList();
+    final exact = BibleCanon.books
+        .where((b) => b.code == clean || b.name.toUpperCase() == clean)
+        .toList();
     if (exact.isNotEmpty) return exact;
 
     final startsWith = <BibleBook>[];

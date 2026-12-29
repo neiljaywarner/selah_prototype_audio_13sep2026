@@ -1,16 +1,20 @@
 import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../logging/app_logger.dart';
 
-const String kFirestoreProjectId =
-    String.fromEnvironment('FIRESTORE_PROJECT_ID', defaultValue: 'selahwordapp');
-const bool kEnableTopicTabsEnv =
-    bool.fromEnvironment('ENABLE_TOPIC_TABS', defaultValue: false);
-const String kGitHubFeedbackTokenEnv =
-    String.fromEnvironment('GITHUB_FEEDBACK_TOKEN', defaultValue: '');
+const String kFirestoreProjectId = String.fromEnvironment(
+  'FIRESTORE_PROJECT_ID',
+  defaultValue: 'selahwordapp',
+);
+const bool kEnableTopicTabsEnv = bool.fromEnvironment('ENABLE_TOPIC_TABS', defaultValue: false);
+const String kGitHubFeedbackTokenEnv = String.fromEnvironment(
+  'GITHUB_FEEDBACK_TOKEN',
+  defaultValue: '',
+);
 
 /// Immutable data model containing resolved Selah remote configuration values.
 class SelahRemoteConfig {
@@ -79,17 +83,17 @@ class SelahRemoteConfig {
   }
 
   Map<String, dynamic> toJson() => {
-        'enable_topic_tabs': enableTopicTabs,
-        'silence_gap_seconds': silenceGapSeconds,
-        'default_translation': defaultTranslation,
-        'announcement_banner_text': announcementBannerText,
-        'feedback_email_recipient': feedbackEmailRecipient,
-        'enable_emoji_feedback': enableEmojiFeedback,
-        'feedback_board_enabled': feedbackBoardEnabled,
-        'feature_voting_enabled': featureVotingEnabled,
-        'knob_options': knobOptions,
-        'github_feedback_token': githubFeedbackToken,
-      };
+    'enable_topic_tabs': enableTopicTabs,
+    'silence_gap_seconds': silenceGapSeconds,
+    'default_translation': defaultTranslation,
+    'announcement_banner_text': announcementBannerText,
+    'feedback_email_recipient': feedbackEmailRecipient,
+    'enable_emoji_feedback': enableEmojiFeedback,
+    'feedback_board_enabled': feedbackBoardEnabled,
+    'feature_voting_enabled': featureVotingEnabled,
+    'knob_options': knobOptions,
+    'github_feedback_token': githubFeedbackToken,
+  };
 
   factory SelahRemoteConfig.fromJson(Map<String, dynamic> json) {
     return SelahRemoteConfig(
@@ -103,8 +107,7 @@ class SelahRemoteConfig {
       feedbackBoardEnabled: (json['feedback_board_enabled'] as bool?) ?? true,
       featureVotingEnabled: (json['feature_voting_enabled'] as bool?) ?? false,
       knobOptions: (json['knob_options'] as String?) ?? '1,3,7,-1',
-      githubFeedbackToken:
-          (json['github_feedback_token'] as String?) ?? kGitHubFeedbackTokenEnv,
+      githubFeedbackToken: (json['github_feedback_token'] as String?) ?? kGitHubFeedbackTokenEnv,
     );
   }
 }
@@ -121,13 +124,14 @@ class RemoteConfigService {
   SelahRemoteConfig _config = const SelahRemoteConfig();
 
   RemoteConfigService({Dio? dio, this.prefs})
-      : _dio = dio ??
-            Dio(
-              BaseOptions(
-                connectTimeout: const Duration(seconds: 6),
-                receiveTimeout: const Duration(seconds: 6),
-              ),
-            );
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 6),
+              receiveTimeout: const Duration(seconds: 6),
+            ),
+          );
 
   SelahRemoteConfig get currentConfig => _config;
 
@@ -176,12 +180,10 @@ class RemoteConfigService {
             parsed['default_translation'] = fields['default_translation']['stringValue'];
           }
           if (fields['announcement_banner_text']?['stringValue'] != null) {
-            parsed['announcement_banner_text'] =
-                fields['announcement_banner_text']['stringValue'];
+            parsed['announcement_banner_text'] = fields['announcement_banner_text']['stringValue'];
           }
           if (fields['feedback_email_recipient']?['stringValue'] != null) {
-            parsed['feedback_email_recipient'] =
-                fields['feedback_email_recipient']['stringValue'];
+            parsed['feedback_email_recipient'] = fields['feedback_email_recipient']['stringValue'];
           }
           if (fields['enable_emoji_feedback']?['booleanValue'] != null) {
             parsed['enable_emoji_feedback'] = fields['enable_emoji_feedback']['booleanValue'];
@@ -239,7 +241,6 @@ class RemoteConfigNotifier extends Notifier<SelahRemoteConfig> {
   }
 }
 
-final remoteConfigProvider =
-    NotifierProvider<RemoteConfigNotifier, SelahRemoteConfig>(
+final remoteConfigProvider = NotifierProvider<RemoteConfigNotifier, SelahRemoteConfig>(
   RemoteConfigNotifier.new,
 );

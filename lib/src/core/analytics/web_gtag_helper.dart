@@ -5,6 +5,4 @@
 /// - `web_gtag_helper_stub.dart` on native mobile/desktop platforms as a safe no-op.
 library;
 
-export 'web_gtag_helper_stub.dart'
-    if (dart.library.js_interop) 'web_gtag_helper_web.dart';
-
+export 'web_gtag_helper_stub.dart' if (dart.library.js_interop) 'web_gtag_helper_web.dart';

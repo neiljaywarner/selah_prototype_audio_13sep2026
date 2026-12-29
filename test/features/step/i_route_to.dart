@@ -21,11 +21,11 @@ Future<void> iRouteTo(WidgetTester tester, String reference) async {
           endVerse: passage.endVerse ?? passage.startVerse!,
           displayTitle: passage.canonical,
         );
-  final container = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  );
+  final container = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)));
   unawaited(
-    container.read(chapterPlayerProvider.notifier).routeAndPlayChapter(
+    container
+        .read(chapterPlayerProvider.notifier)
+        .routeAndPlayChapter(
           bookCode: passage.book.code,
           chapterNumber: passage.chapter,
           bookName: passage.book.name,

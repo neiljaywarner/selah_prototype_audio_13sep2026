@@ -15,9 +15,7 @@ Future<void> iCanStartPlayback(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
 
-  final container = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  );
+  final container = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)));
   final state = container.read(chapterPlayerProvider);
   expect(state.currentChapter.bookCode, '1CO');
   expect(state.currentChapter.chapterNumber, 13);

@@ -97,8 +97,7 @@ enum BibleTranslation {
 
   /// Short attribution line for player card and lockscreen displays.
   String get shortAttribution => switch (this) {
-    BibleTranslation.esv =>
-      'ESV® © Crossway · Audio ℗ Crossway / David Cochran Heath',
+    BibleTranslation.esv => 'ESV® © Crossway · Audio ℗ Crossway / David Cochran Heath',
     BibleTranslation.bsb => 'Public Domain · Narrator: Barry Hays',
     BibleTranslation.web => 'Public Domain · Audio ℗ 2013 Hosanna',
     BibleTranslation.niv => 'NIV® © Biblica, Inc.® · Audio ℗ 2011 Max McLean',

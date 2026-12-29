@@ -54,11 +54,16 @@ class AptabaseAnalyticsProvider implements AnalyticsService {
   }) async {
     final stackTop = _extractTopFrames(stackTrace);
     final rawMessage = error?.toString() ?? errorName;
-    final truncatedMessage = rawMessage.length > 220 ? '${rawMessage.substring(0, 220)}...' : rawMessage;
+    final truncatedMessage = rawMessage.length > 220
+        ? '${rawMessage.substring(0, 220)}...'
+        : rawMessage;
 
     final props = <String, dynamic>{
       'error_name': errorName,
-      'error_type': extraProperties?['error_type']?.toString() ?? error?.runtimeType.toString() ?? 'UnknownError',
+      'error_type':
+          extraProperties?['error_type']?.toString() ??
+          error?.runtimeType.toString() ??
+          'UnknownError',
       'error_message': truncatedMessage,
       'http_status': extraProperties?['http_status'] ?? 0,
       'endpoint': extraProperties?['endpoint']?.toString() ?? '',

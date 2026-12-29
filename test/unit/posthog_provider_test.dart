@@ -34,11 +34,7 @@ void main() {
             capturedOptions = options;
             capturedData = options.data;
             return handler.resolve(
-              Response(
-                requestOptions: options,
-                statusCode: 200,
-                data: {'status': 1},
-              ),
+              Response(requestOptions: options, statusCode: 200, data: {'status': 1}),
             );
           },
         ),
@@ -51,10 +47,7 @@ void main() {
       );
       await provider.init();
 
-      await provider.logEvent('select_knob_value', {
-        'knob': 'repetitions',
-        'selected_value': 7,
-      });
+      await provider.logEvent('select_knob_value', {'knob': 'repetitions', 'selected_value': 7});
 
       // Allow microtask / unawaited post to resolve
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -77,17 +70,12 @@ void main() {
         InterceptorsWrapper(
           onRequest: (options, handler) {
             capturedData = options.data;
-            return handler.resolve(
-              Response(requestOptions: options, statusCode: 200),
-            );
+            return handler.resolve(Response(requestOptions: options, statusCode: 200));
           },
         ),
       );
 
-      final provider = PostHogAnalyticsProvider(
-        apiKey: 'test_posthog_key_12345',
-        dioClient: dio,
-      );
+      final provider = PostHogAnalyticsProvider(apiKey: 'test_posthog_key_12345', dioClient: dio);
       await provider.init();
 
       await provider.logError(

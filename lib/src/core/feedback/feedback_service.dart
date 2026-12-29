@@ -1,9 +1,11 @@
 import 'dart:convert' show base64Encode;
 import 'dart:io' show Platform;
 import 'dart:typed_data' show Uint8List;
+
 import 'package:feedback/feedback.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:dio/dio.dart';
+
 import '../logging/app_logger.dart';
 import '../telemetry/device_info_service.dart';
 
@@ -13,7 +15,10 @@ export 'feature_voting_service.dart';
 const String kUserorientKey = String.fromEnvironment('USERORIENT_KEY', defaultValue: '');
 const String kDoorbellAppId = String.fromEnvironment('DOORBELL_APP_ID', defaultValue: '');
 const String kDoorbellApiKey = String.fromEnvironment('DOORBELL_API_KEY', defaultValue: '');
-const String kGitHubFeedbackToken = String.fromEnvironment('GITHUB_FEEDBACK_TOKEN', defaultValue: '');
+const String kGitHubFeedbackToken = String.fromEnvironment(
+  'GITHUB_FEEDBACK_TOKEN',
+  defaultValue: '',
+);
 
 class FeedbackService {
   static bool get isFlutterTest => !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
@@ -25,6 +30,7 @@ class FeedbackService {
         : kGitHubFeedbackToken;
     return token.isNotEmpty && token != 'REDACTED';
   }
+
   static const String defaultFeedbackEmail = 'neilwarner+selah@gmail.com';
   static const String privateGitHubRepo = 'neiljaywarner/selahprivatefeedback';
 
@@ -40,7 +46,9 @@ class FeedbackService {
     String language = 'en',
     Dio? dioClient,
   }) async {
-    final effectiveEmail = (email != null && email.trim().isNotEmpty) ? email.trim() : 'anonymous@selah.app';
+    final effectiveEmail = (email != null && email.trim().isNotEmpty)
+        ? email.trim()
+        : 'anonymous@selah.app';
 
     if (isFlutterTest && dioClient == null) {
       AppLogger.info('Test environment active: skipping live Doorbell call.');
@@ -58,18 +66,18 @@ class FeedbackService {
     }
 
     try {
-      final dio = dioClient ??
+      final dio =
+          dioClient ??
           Dio(
             BaseOptions(
               connectTimeout: const Duration(seconds: 10),
               receiveTimeout: const Duration(seconds: 10),
-              headers: {
-                'User-Agent': 'Selah-Scripture-Audio-Meditation/0.2.4 (DoorbellClient)',
-              },
+              headers: {'User-Agent': 'Selah-Scripture-Audio-Meditation/0.2.4 (DoorbellClient)'},
             ),
           );
 
-      final url = 'https://doorbell.io/api/applications/$kDoorbellAppId/submit?key=$kDoorbellApiKey';
+      final url =
+          'https://doorbell.io/api/applications/$kDoorbellAppId/submit?key=$kDoorbellApiKey';
 
       final trimmedName = name?.trim();
       final Map<String, dynamic> payload = {
@@ -80,18 +88,16 @@ class FeedbackService {
         if (trimmedName != null && trimmedName.isNotEmpty) 'name': trimmedName,
         'nps': ?nps,
         if (tags != null && tags.isNotEmpty) 'tags': tags,
-        'properties': {
-          'app_version': '0.2.4',
-          'platform': 'flutter',
-          ...?properties,
-        },
+        'properties': {'app_version': '0.2.4', 'platform': 'flutter', ...?properties},
       };
 
       final response = await dio.post(url, data: payload);
       final isSuccess = response.statusCode == 200 || response.statusCode == 201;
 
       if (isSuccess) {
-        AppLogger.info('Doorbell feedback submitted successfully (status: ${response.statusCode}, nps: $nps)');
+        AppLogger.info(
+          'Doorbell feedback submitted successfully (status: ${response.statusCode}, nps: $nps)',
+        );
         AppLogger.logEvent('doorbell_feedback_submitted', {
           'status': response.statusCode,
           'sentiment': sentiment,
@@ -124,7 +130,8 @@ class FeedbackService {
     }
 
     try {
-      final dio = dioClient ??
+      final dio =
+          dioClient ??
           Dio(
             BaseOptions(
               connectTimeout: const Duration(seconds: 10),
@@ -237,15 +244,13 @@ class FeedbackService {
 
     if (hasGitHubConfig(effectiveGhToken) || (isFlutterTest && dioClient != null)) {
       final summarySnippet = (message != null && message.trim().isNotEmpty)
-          ? (message.trim().length > 60
-              ? '${message.trim().substring(0, 60)}...'
-              : message.trim())
+          ? (message.trim().length > 60 ? '${message.trim().substring(0, 60)}...' : message.trim())
           : 'Praise & Reflection ($rating/5 $emoji)';
 
-      final issueTitle =
-          '[Feedback] $emoji ($rating/5) - $summarySnippet';
+      final issueTitle = '[Feedback] $emoji ($rating/5) - $summarySnippet';
 
-      final issueBody = '''
+      final issueBody =
+          '''
 ### 🕊️ User Feedback Reflection
 ${(message != null && message.trim().isNotEmpty) ? message.trim() : '_No comment provided_'}
 
@@ -295,7 +300,8 @@ ${(message != null && message.trim().isNotEmpty) ? message.trim() : '_No comment
     }
 
     try {
-      final dio = dioClient ??
+      final dio =
+          dioClient ??
           Dio(
             BaseOptions(
               connectTimeout: const Duration(seconds: 15),
@@ -303,7 +309,8 @@ ${(message != null && message.trim().isNotEmpty) ? message.trim() : '_No comment
             ),
           );
 
-      final url = 'https://api.github.com/repos/$privateGitHubRepo/contents/feedback_assets/$fileName';
+      final url =
+          'https://api.github.com/repos/$privateGitHubRepo/contents/feedback_assets/$fileName';
       final payload = {
         'message': 'chore(feedback): upload screenshot asset $fileName',
         'content': base64Encode(bytes),
@@ -324,12 +331,17 @@ ${(message != null && message.trim().isNotEmpty) ? message.trim() : '_No comment
 
       final isSuccess = response.statusCode == 200 || response.statusCode == 201;
       if (isSuccess) {
-        AppLogger.info('Screenshot uploaded successfully to $privateGitHubRepo/feedback_assets/$fileName');
+        AppLogger.info(
+          'Screenshot uploaded successfully to $privateGitHubRepo/feedback_assets/$fileName',
+        );
         return 'https://raw.githubusercontent.com/$privateGitHubRepo/main/feedback_assets/$fileName';
       }
     } catch (e, stack) {
-      AppLogger.error('Failed to upload screenshot asset to $privateGitHubRepo',
-          error: e, stackTrace: stack);
+      AppLogger.error(
+        'Failed to upload screenshot asset to $privateGitHubRepo',
+        error: e,
+        stackTrace: stack,
+      );
     }
     return null;
   }
@@ -357,7 +369,8 @@ ${(message != null && message.trim().isNotEmpty) ? message.trim() : '_No comment
     }
 
     try {
-      final dio = dioClient ??
+      final dio =
+          dioClient ??
           Dio(
             BaseOptions(
               connectTimeout: const Duration(seconds: 10),
@@ -398,8 +411,11 @@ ${(message != null && message.trim().isNotEmpty) ? message.trim() : '_No comment
       }
       return isSuccess;
     } catch (e, stack) {
-      AppLogger.error('GitHub feedback submission error to $privateGitHubRepo',
-          error: e, stackTrace: stack);
+      AppLogger.error(
+        'GitHub feedback submission error to $privateGitHubRepo',
+        error: e,
+        stackTrace: stack,
+      );
       return false;
     }
   }
@@ -479,8 +495,8 @@ ${(message != null && message.trim().isNotEmpty) ? message.trim() : '_No comment
     if (hasGitHubConfig(effectiveGhToken) || (isFlutterTest && dioClient != null)) {
       final summarySnippet = feedback.text.trim().isNotEmpty
           ? (feedback.text.trim().length > 60
-              ? '${feedback.text.trim().substring(0, 60)}...'
-              : feedback.text.trim())
+                ? '${feedback.text.trim().substring(0, 60)}...'
+                : feedback.text.trim())
           : 'Visual Feedback Annotation';
       final issueTitle =
           '[Feedback] ${face == 'happy' ? '😊' : (face == 'neutral' ? '😐' : '😞')} ($rating/5) - $summarySnippet';
@@ -499,7 +515,8 @@ ${(message != null && message.trim().isNotEmpty) ? message.trim() : '_No comment
         );
       }
 
-      final issueBody = '''
+      final issueBody =
+          '''
 ### 🕊️ User Feedback Reflection
 ${feedback.text.trim().isNotEmpty ? feedback.text.trim() : '_No text comment provided (drawing only)_'}
 
@@ -594,12 +611,21 @@ ${screenshotEmbedUrl != null ? '''
         ? '[Passage Alignment] 👎 $passageTitle ($translationCode) - Missing Timestamps'
         : '[Audio Timing] 👎 $passageTitle ($translationCode) - Calibration Report';
     final issuesList = <String>[];
-    if (startedWrong) issuesList.add('- ⚠️ **Timing Start**: Audio started too early or cut into preceding words.');
-    if (endedWrong) issuesList.add('- ⚠️ **Timing End**: Audio cut off before verse finished speaking.');
+    if (startedWrong) {
+      issuesList.add('- ⚠️ **Timing Start**: Audio started too early or cut into preceding words.');
+    }
+    if (endedWrong) {
+      issuesList.add('- ⚠️ **Timing End**: Audio cut off before verse finished speaking.');
+    }
     if (audioGlitch) issuesList.add('- ⚠️ **Acoustics**: Choppy audio, static, or distortion.');
-    if (timestampsMissing) issuesList.add('- ⚠️ **Verse Alignment**: Meditator reported verse timestamps missing or requested WhisperX alignment.');
+    if (timestampsMissing) {
+      issuesList.add(
+        '- ⚠️ **Verse Alignment**: Meditator reported verse timestamps missing or requested WhisperX alignment.',
+      );
+    }
 
-    final issueBody = '''
+    final issueBody =
+        '''
 ### 🎧 Passage Audio & Timing Calibration Issue
 
 Meditator reported a timing or acoustic quality issue with **$passageTitle** in translation **$translationCode**.
@@ -663,8 +689,10 @@ Please run WhisperX acoustic alignment or calibrate timestamps in `assets/timest
       return true;
     }
 
-    final issueTitle = '[Passage Request] 🙏 $passage ($translationCode) - WhisperX Alignment Request';
-    final issueBody = '''
+    final issueTitle =
+        '[Passage Request] 🙏 $passage ($translationCode) - WhisperX Alignment Request';
+    final issueBody =
+        '''
 ### 📖 Meditator Passage Request
 
 A meditator requested verse-level audio alignment for **$passage** in translation **$translationCode**.
@@ -696,4 +724,3 @@ ${userNote != null && userNote.trim().isNotEmpty ? '\n**Meditator Note**:\n> ${u
     );
   }
 }
-

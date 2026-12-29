@@ -39,25 +39,20 @@ void main() {
     testWidgets('''Sharing the passage that is playing''', (tester) async {
       await thePassagePlayingIs(tester, '1 Cor 13:4-7');
       await iShareTheCurrentPassage(tester);
-      await theShareLinkContains(
-          tester, 'https://selahword.web.app/?ref=1+Cor+13:4-7');
+      await theShareLinkContains(tester, 'https://selahword.web.app/?ref=1+Cor+13:4-7');
       await theSharePayloadContains(tester, '1 Cor 13:4-7');
-      await theSharePayloadContainsTheVerse(
-          tester, 'Love is patient, love is kind');
+      await theSharePayloadContainsTheVerse(tester, 'Love is patient, love is kind');
       await theShareMessageContains(tester, '(BSB)');
-      await theShareMessageContains(
-          tester, 'Public Domain · Narrator: Barry Hays');
+      await theShareMessageContains(tester, 'Public Domain · Narrator: Barry Hays');
       await theShareMessageDoesNotContain(tester, 'Crossway');
       await readAloudDidNotStart(tester);
     });
     testWidgets('''Sharing a passage from My Passages''', (tester) async {
       await iHaveInMyPassages(tester, '1 Cor 13:4-7');
       await iShareFromMyPassages(tester, '1 Cor 13:4-7');
-      await theShareLinkContains(
-          tester, 'https://selahword.web.app/?ref=1+Cor+13:4-7');
+      await theShareLinkContains(tester, 'https://selahword.web.app/?ref=1+Cor+13:4-7');
       await theSharePayloadContains(tester, '1 Cor 13:4-7');
-      await theSharePayloadContainsTheVerse(
-          tester, 'Love is patient, love is kind');
+      await theSharePayloadContainsTheVerse(tester, 'Love is patient, love is kind');
       await theShareMessageContains(tester, '(BSB)');
       await readAloudDidNotStart(tester);
     });
@@ -65,8 +60,7 @@ void main() {
       await thePassagePlayingIsIn(tester, 'John 16:32-33', 'ESV');
       await iPlayTheSharedPassage(tester);
       await iShareTheCurrentPassage(tester);
-      await theShareLinkContains(
-          tester, 'https://selahword.web.app/?ref=John+16:32-33');
+      await theShareLinkContains(tester, 'https://selahword.web.app/?ref=John+16:32-33');
       await theSharePayloadContains(tester, 'John 16:32-33');
       await theSharePayloadContainsTheVerse(tester, 'verse thirty-two only');
       await theSharePayloadContainsTheVerse(tester, 'verse thirty-three only');
@@ -74,84 +68,72 @@ void main() {
       await theShareMessageContains(tester, 'Crossway');
       await readAloudDidNotStart(tester);
     });
-    testWidgets('''A long ESV range shares the reference without the verse''',
-        (tester) async {
+    testWidgets('''A long ESV range shares the reference without the verse''', (tester) async {
       await thePassagePlayingIsIn(tester, '2 John 1:1-13', 'ESV');
       await esvLookupsReturn(tester, 'Placeholder line only.');
       await iPlayTheSharedPassage(tester);
       await theOnscreenTextIncludes(tester, 'Placeholder line only.');
       await iShareTheCurrentPassage(tester);
-      await theShareLinkContains(
-          tester, 'https://selahword.web.app/?ref=2+John+1:1-13');
+      await theShareLinkContains(tester, 'https://selahword.web.app/?ref=2+John+1:1-13');
       await theSharePayloadContains(tester, '2 John 1:1-13');
-      await theSharePayloadDoesNotContainTheVerse(
-          tester, 'Placeholder line only.');
+      await theSharePayloadDoesNotContainTheVerse(tester, 'Placeholder line only.');
       await theShareMessageContains(tester, '2 John 1:1-13');
       await readAloudDidNotStart(tester);
     });
     testWidgets('''Sharing when the words are not loaded''', (tester) async {
       await thePassagePlayingIs(tester, 'John 3:16');
       await iShareTheCurrentPassage(tester);
-      await theShareLinkContains(
-          tester, 'https://selahword.web.app/?ref=John+3:16');
+      await theShareLinkContains(tester, 'https://selahword.web.app/?ref=John+3:16');
       await theSharePayloadContains(tester, 'John 3:16');
-      await theSharePayloadDoesNotContainTheVerse(
-          tester, 'Press play to listen');
+      await theSharePayloadDoesNotContainTheVerse(tester, 'Press play to listen');
       await readAloudDidNotStart(tester);
     });
-    testWidgets('''Sharing a saved passage that is not on screen''',
-        (tester) async {
+    testWidgets('''Sharing a saved passage that is not on screen''', (tester) async {
       await iHaveInMyPassages(tester, 'John 3:16');
       await iShareFromMyPassages(tester, 'John 3:16');
-      await theShareLinkContains(
-          tester, 'https://selahword.web.app/?ref=John+3:16');
+      await theShareLinkContains(tester, 'https://selahword.web.app/?ref=John+3:16');
       await theSharePayloadContains(tester, 'John 3:16');
-      await theSharePayloadDoesNotContainTheVerse(
-          tester, 'Love is patient, love is kind');
+      await theSharePayloadDoesNotContainTheVerse(tester, 'Love is patient, love is kind');
       await readAloudDidNotStart(tester);
     });
     testWidgets('''NIV shares do not paste the verse''', (tester) async {
       await thePassagePlayingIsIn(tester, '1 Cor 13:4-7', 'NIV');
       await iShareTheCurrentPassage(tester);
-      await theShareLinkContains(
-          tester, 'https://selahword.web.app/?ref=1+Cor+13:4-7');
+      await theShareLinkContains(tester, 'https://selahword.web.app/?ref=1+Cor+13:4-7');
       await theSharePayloadContains(tester, '1 Cor 13:4-7');
-      await theSharePayloadDoesNotContainTheVerse(
-          tester, 'Love is patient, love is kind');
+      await theSharePayloadDoesNotContainTheVerse(tester, 'Love is patient, love is kind');
       await theShareMessageContains(tester, 'NIV');
       await readAloudDidNotStart(tester);
     });
-    testWidgets('''ESV does not share another translation's words''',
-        (tester) async {
+    testWidgets('''ESV does not share another translation's words''', (tester) async {
       await thePassagePlayingIsIn(tester, '1 Cor 13:4-7', 'ESV');
       await iShareTheCurrentPassage(tester);
-      await theShareLinkContains(
-          tester, 'https://selahword.web.app/?ref=1+Cor+13:4-7');
+      await theShareLinkContains(tester, 'https://selahword.web.app/?ref=1+Cor+13:4-7');
       await theSharePayloadContains(tester, '1 Cor 13:4-7');
-      await theSharePayloadDoesNotContainTheVerse(
-          tester, 'Love is patient, love is kind');
+      await theSharePayloadDoesNotContainTheVerse(tester, 'Love is patient, love is kind');
       await readAloudDidNotStart(tester);
     });
-    testWidgets('''A failed share does not say the link is ready''',
-        (tester) async {
+    testWidgets('''A failed share does not say the link is ready''', (tester) async {
       await thePassagePlayingIs(tester, '1 Cor 13:4-7');
       await theShareSheetWillFail(tester);
       await iShareTheCurrentPassage(tester);
       await iSeeAShareFailure(tester);
     });
-    testWidgets('''Opening a shared passage without an account''',
-        (tester) async {
-      await iOpenTheShareLinkWhileSignedOut(tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=1+Cor+13:4-7');
+    testWidgets('''Opening a shared passage without an account''', (tester) async {
+      await iOpenTheShareLinkWhileSignedOut(
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=1+Cor+13:4-7',
+      );
       await iSeeThePassage(tester, '1 Cor 13:4-7');
       await iCanStartPlayback(tester);
       await listeningSessionChromeIsShown(tester);
       await iAmNotAskedToSignIn(tester);
     });
-    testWidgets('''A broken share link shows a friendly error''',
-        (tester) async {
-      await iOpenTheShareLinkWhileSignedOut(tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=NotABook+99:1');
+    testWidgets('''A broken share link shows a friendly error''', (tester) async {
+      await iOpenTheShareLinkWhileSignedOut(
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=NotABook+99:1',
+      );
       await iSeeAFriendlyPassageError(tester);
       await thePlayerIsNotBlank(tester);
       await savingThePassageIsUnavailable(tester);
@@ -165,9 +147,10 @@ void main() {
     });
     testWidgets('''A broken ESV link hides listening chrome''', (tester) async {
       await iOpenTheShareLinkInWhileSignedOut(
-          tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=NotABook+99:1',
-          'ESV');
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=NotABook+99:1',
+        'ESV',
+      );
       await iSeeAFriendlyPassageError(tester);
       await listeningSessionChromeIsHidden(tester);
     });

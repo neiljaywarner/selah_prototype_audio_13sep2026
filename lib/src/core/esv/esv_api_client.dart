@@ -56,10 +56,7 @@ class EsvApiClient {
   /// (`followRedirects: false` is ignored) and fails CORS on `audio.esv.org`,
   /// while HTML5 `<audio>` cannot attach `Authorization` headers. Returning
   /// [directHwAudioUrl] allows `<audio>` to stream Crossway MP3s natively.
-  Future<String?> resolvePassageAudioUrl(
-    String query, {
-    bool isWeb = kIsWeb,
-  }) async {
+  Future<String?> resolvePassageAudioUrl(String query, {bool isWeb = kIsWeb}) async {
     if (!isConfigured) return null;
     final normalized = query.trim().replaceAll(RegExp(r'[–—]'), '-');
     if (normalized.isEmpty) return null;
@@ -127,9 +124,7 @@ class EsvApiClient {
     if (end < start || count > 500 || count > kEsvMaxSingleVerseLookups) {
       return [trimmed];
     }
-    return [
-      for (var verse = start; verse <= end; verse++) '$book $chapter:$verse',
-    ];
+    return [for (var verse = start; verse <= end; verse++) '$book $chapter:$verse'];
   }
 
   /// "1 Corinthians 13:4" + "1 Corinthians 13:7" → "1 Corinthians 13:4-7".
@@ -165,15 +160,11 @@ class EsvApiClient {
     if (passages is! List || passages.isEmpty || passages.first is! String) {
       return null;
     }
-    final text = (passages.first as String)
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
+    final text = (passages.first as String).replaceAll(RegExp(r'\s+'), ' ').trim();
     if (text.isEmpty) return null;
     final canonical = data['canonical'];
     return EsvVerse(
-      reference: canonical is String && canonical.trim().isNotEmpty
-          ? canonical.trim()
-          : query,
+      reference: canonical is String && canonical.trim().isNotEmpty ? canonical.trim() : query,
       text: text,
     );
   }

@@ -19,14 +19,8 @@ class SecretFinding {
 }
 
 final List<({String name, RegExp pattern})> _rules = [
-  (
-    name: 'github_pat',
-    pattern: RegExp(r'\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{16,}\b'),
-  ),
-  (
-    name: 'github_fine_pat',
-    pattern: RegExp(r'\bgithub_pat_[A-Za-z0-9_]{20,}\b'),
-  ),
+  (name: 'github_pat', pattern: RegExp(r'\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{16,}\b')),
+  (name: 'github_fine_pat', pattern: RegExp(r'\bgithub_pat_[A-Za-z0-9_]{20,}\b')),
   (name: 'bearer_literal', pattern: RegExp(r'Bearer\s+[A-Za-z0-9_\-\.]{20,}')),
   (
     name: 'secret_dart_define_default',
@@ -79,9 +73,7 @@ List<SecretFinding> scanPathsForSecrets(Iterable<String> roots) {
 }
 
 bool _shouldScanFile(File file) {
-  final name = file.uri.pathSegments.isEmpty
-      ? file.path
-      : file.uri.pathSegments.last;
+  final name = file.uri.pathSegments.isEmpty ? file.path : file.uri.pathSegments.last;
   return _scannedExtensions.any((ext) => name.endsWith(ext));
 }
 
@@ -98,8 +90,7 @@ List<SecretFinding> scanFileForSecrets(File file) {
     final line = lines[i];
     for (final rule in _rules) {
       for (final match in rule.pattern.allMatches(line)) {
-        final raw =
-            (match.groupCount >= 1 ? match.group(1) : match.group(0)) ?? '';
+        final raw = (match.groupCount >= 1 ? match.group(1) : match.group(0)) ?? '';
         findings.add(
           SecretFinding(
             path: file.path,
@@ -121,9 +112,7 @@ void main(List<String> args) {
     stdout.writeln('secret_scan: clean (${targets.join(', ')})');
     exit(0);
   }
-  stderr.writeln(
-    'secret_scan: ${findings.length} potential secret(s) detected:',
-  );
+  stderr.writeln('secret_scan: ${findings.length} potential secret(s) detected:');
   for (final finding in findings) {
     stderr.writeln('  $finding');
   }

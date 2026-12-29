@@ -62,10 +62,11 @@ class PassageExcerpt {
   /// Computes the audio window from the first verse's start to the last
   /// verse's end, or `null` if no timestamps fall inside this excerpt.
   ClipWindow? clipWindow(List<VerseTimestamp>? timestamps) {
-    final inRange = (timestamps ?? const <VerseTimestamp>[])
-        .where((t) => t.verse >= startVerse && t.verse <= endVerse)
-        .toList()
-      ..sort((a, b) => a.startMs.compareTo(b.startMs));
+    final inRange =
+        (timestamps ?? const <VerseTimestamp>[])
+            .where((t) => t.verse >= startVerse && t.verse <= endVerse)
+            .toList()
+          ..sort((a, b) => a.startMs.compareTo(b.startMs));
     if (inRange.isEmpty) return null;
 
     // Reject incomplete ranges: both startVerse and endVerse must be present

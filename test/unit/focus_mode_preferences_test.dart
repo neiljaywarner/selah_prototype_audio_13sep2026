@@ -8,16 +8,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test(
-    'Focus Mode defaults to Meditate-first when nothing is stored',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final store = UserPreferences(prefs);
+  test('Focus Mode defaults to Meditate-first when nothing is stored', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final store = UserPreferences(prefs);
 
-      expect(store.focusMode, FocusMode.meditateFirst);
-    },
-  );
+    expect(store.focusMode, FocusMode.meditateFirst);
+  });
 
   test('Focus Mode persists Memorize-first across a reload', () async {
     SharedPreferences.setMockInitialValues({});
@@ -30,16 +27,11 @@ void main() {
     expect(reloaded.focusMode, FocusMode.memorizeFirst);
   });
 
-  test(
-    'unknown stored Focus Mode values fall back to Meditate-first',
-    () async {
-      SharedPreferences.setMockInitialValues({
-        UserPreferences.focusModeKey: 'not-a-real-mode',
-      });
-      final store = UserPreferences(await SharedPreferences.getInstance());
-      expect(store.focusMode, FocusMode.meditateFirst);
-    },
-  );
+  test('unknown stored Focus Mode values fall back to Meditate-first', () async {
+    SharedPreferences.setMockInitialValues({UserPreferences.focusModeKey: 'not-a-real-mode'});
+    final store = UserPreferences(await SharedPreferences.getInstance());
+    expect(store.focusMode, FocusMode.meditateFirst);
+  });
 
   test('FocusModeNotifier reads persisted Memorize-first on build', () async {
     SharedPreferences.setMockInitialValues({
@@ -54,27 +46,19 @@ void main() {
     expect(container.read(focusModeProvider), FocusMode.memorizeFirst);
   });
 
-  test(
-    'FocusModeNotifier writes the chosen mode to SharedPreferences',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final container = ProviderContainer(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-      );
-      addTearDown(container.dispose);
+  test('FocusModeNotifier writes the chosen mode to SharedPreferences', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    );
+    addTearDown(container.dispose);
 
-      await container
-          .read(focusModeProvider.notifier)
-          .setMode(FocusMode.memorizeFirst);
+    await container.read(focusModeProvider.notifier).setMode(FocusMode.memorizeFirst);
 
-      expect(container.read(focusModeProvider), FocusMode.memorizeFirst);
-      expect(
-        prefs.getString(UserPreferences.focusModeKey),
-        FocusMode.memorizeFirst.name,
-      );
-    },
-  );
+    expect(container.read(focusModeProvider), FocusMode.memorizeFirst);
+    expect(prefs.getString(UserPreferences.focusModeKey), FocusMode.memorizeFirst.name);
+  });
 
   test('Memorize-first audio defaults loop the passage with no silent gap', () {
     expect(FocusMode.memorizeFirst.defaultRepetitions, -1);

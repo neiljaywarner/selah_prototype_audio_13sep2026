@@ -29,9 +29,10 @@ void main() {
   group('''Receive a shared passage on BSB''', () {
     testWidgets('''A featured chapter wins over a slow range''', (tester) async {
       await iOpenTheShareLinkInWhileSignedOut(
-          tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
-          'BSB');
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
+        'BSB',
+      );
       await publicDomainLookupsAreHeld();
       await iStartPlaybackWithoutWaiting(tester);
       await iTapTheFeaturedPassage(tester, '1 Cor 13:4');
@@ -39,20 +40,18 @@ void main() {
       await theOnscreenTextIncludes(tester, 'Love is patient');
       await iDoNotSeeTheCuratedWording(tester, 'Look, an hour is coming');
     });
-    testWidgets('''Psalm 62:5-7 does not show the curated 62:1-2 text''',
-        (tester) async {
-      await iOpenTheShareLinkWhileSignedOut(tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=Psalm+62:5-7');
+    testWidgets('''Psalm 62:5-7 does not show the curated 62:1-2 text''', (tester) async {
+      await iOpenTheShareLinkWhileSignedOut(
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=Psalm+62:5-7',
+      );
       await iSeeThePassage(tester, 'Psalm 62:5-7');
-      await iDoNotSeeTheCuratedWording(
-          tester, 'My soul finds rest in God alone');
+      await iDoNotSeeTheCuratedWording(tester, 'My soul finds rest in God alone');
       await iPlayTheSharedPassage(tester);
       await iAmAskedBeforeThePassageIsReadAloud(tester);
       await textToSpeechHasNotStarted(tester);
-      await theOnscreenTextIsTheSharedBsbRange(
-          tester, 'Rest in God alone, O my soul');
-      await iDoNotSeeTheCuratedWording(
-          tester, 'My soul finds rest in God alone');
+      await theOnscreenTextIsTheSharedBsbRange(tester, 'Rest in God alone, O my soul');
+      await iDoNotSeeTheCuratedWording(tester, 'My soul finds rest in God alone');
       await iDoNotSeeTheCuratedWording(tester, 'I will never be shaken');
       await theHeadingStays(tester, 'Psalm 62:5-7');
       await playbackIsTheSharedRangeAndNotTheFullChapter(tester);
@@ -63,24 +62,26 @@ void main() {
       await iDoNotSeeTheCuratedWording(tester, 'Rest in God alone');
       await thePlaceholderIsNotSpoken(tester);
     });
-    testWidgets(
-        '''A different range on a curated chapter does not use that excerpt''',
-        (tester) async {
-      await iOpenTheShareLinkWhileSignedOut(tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=1+Cor+13:8-13');
+    testWidgets('''A different range on a curated chapter does not use that excerpt''', (
+      tester,
+    ) async {
+      await iOpenTheShareLinkWhileSignedOut(
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=1+Cor+13:8-13',
+      );
       await iSeeThePassage(tester, '1 Cor 13:8-13');
       await iDoNotSeeTheCuratedWording(tester, 'Love is patient, love is kind');
       await iPlayTheSharedPassage(tester);
       await iSeeThePassage(tester, '1 Cor 13:8-13');
       await iDoNotSeeTheCuratedWording(tester, 'Love is patient, love is kind');
-      await iDoNotSeeTheCuratedWording(
-          tester, 'bears all things, believes all things');
+      await iDoNotSeeTheCuratedWording(tester, 'bears all things, believes all things');
     });
     testWidgets('''A slow passage does not replace a newer one''', (tester) async {
       await iOpenTheShareLinkInWhileSignedOut(
-          tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
-          'BSB');
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
+        'BSB',
+      );
       await publicDomainLookupsAreHeld();
       await iStartPlaybackWithoutWaiting(tester);
       await iRouteTo(tester, 'John 3:16');

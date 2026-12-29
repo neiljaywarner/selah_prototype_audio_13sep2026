@@ -7,9 +7,8 @@ import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presenta
 
 /// Usage: the passage is not read aloud
 Future<void> thePassageIsNotReadAloud(WidgetTester tester) async {
-  final state = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  ).read(chapterPlayerProvider);
+  final state = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+      .read(chapterPlayerProvider);
   expect(state.audioMode, AudioMode.narrator);
   expect(state.isPlaying, isFalse);
   expect(state.readAloudConfirmed, isFalse);

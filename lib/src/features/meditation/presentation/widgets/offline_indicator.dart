@@ -3,12 +3,7 @@ import 'package:flutter/material.dart';
 /// Clean, unobtrusive indicator badge showing whether audio/scripture is served
 /// from local bundled offline assets, cached scripture, or live online streaming.
 class OfflineIndicator extends StatelessWidget {
-  const OfflineIndicator({
-    super.key,
-    required this.isOffline,
-    this.isBundled = false,
-    this.onTap,
-  });
+  const OfflineIndicator({super.key, required this.isOffline, this.isBundled = false, this.onTap});
 
   final bool isOffline;
   final bool isBundled;
@@ -28,8 +23,7 @@ class OfflineIndicator extends StatelessWidget {
       bgColor = const Color(0xFF10B981).withValues(alpha: 0.15);
       label = 'Bundled';
       tooltip = 'Bundled Audio: 100% Offline Ready (Zero Cellular Data)';
-      snackBarMessage =
-          '🌿 Bundled Audio Active: Curated human narrator audio is loaded locally on your device (zero cellular data used).';
+      snackBarMessage = '🌿 Bundled Audio Active: Curated human narrator audio is loaded locally on your device (zero cellular data used).';
       icon = Icons.offline_pin_rounded;
     } else if (isOffline) {
       color = const Color(0xFFF59E0B);
@@ -52,7 +46,8 @@ class OfflineIndicator extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: InkWell(
-        onTap: onTap ??
+        onTap:
+            onTap ??
             () {
               ScaffoldMessenger.of(context).hideCurrentSnackBar();
               ScaffoldMessenger.of(context).showSnackBar(

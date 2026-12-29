@@ -52,16 +52,9 @@ void main() async {
   // Multi-Provider Analytics Engine
   final aptabaseProvider = AptabaseAnalyticsProvider(appKey: kAptabaseAppKey);
   final firebaseProvider = FirebaseAnalyticsProvider();
-  final posthogProvider = PostHogAnalyticsProvider(
-    apiKey: kPostHogApiKey,
-    host: kPostHogHost,
-  );
+  final posthogProvider = PostHogAnalyticsProvider(apiKey: kPostHogApiKey, host: kPostHogHost);
 
-  final analyticsWrapper = AnalyticsWrapper([
-    aptabaseProvider,
-    firebaseProvider,
-    posthogProvider,
-  ]);
+  final analyticsWrapper = AnalyticsWrapper([aptabaseProvider, firebaseProvider, posthogProvider]);
 
   await analyticsWrapper.init();
   AppLogger.init(analyticsWrapper);
@@ -78,9 +71,7 @@ void main() async {
   AppLogger.info(
     'Aptabase Key status: ${kAptabaseAppKey == "REDACTED" ? "REDACTED (Set via --dart-define)" : "CONFIGURED (length: ${kAptabaseAppKey.length})"}',
   );
-  AppLogger.info(
-    'Firebase Installations ID: ${firebaseProvider.installationId}',
-  );
+  AppLogger.info('Firebase Installations ID: ${firebaseProvider.installationId}');
 
   runApp(
     ProviderScope(

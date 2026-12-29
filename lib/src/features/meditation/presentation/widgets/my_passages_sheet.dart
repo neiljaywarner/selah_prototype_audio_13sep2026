@@ -43,11 +43,7 @@ class MyPassagesSheet extends StatelessWidget {
             const Text(
               'My Passages',
               key: Key('my_passages_sheet'),
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             const Text(
@@ -69,8 +65,7 @@ class MyPassagesSheet extends StatelessWidget {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: passages.length,
-                  separatorBuilder: (_, _) =>
-                      const Divider(color: Colors.white12, height: 1),
+                  separatorBuilder: (_, _) => const Divider(color: Colors.white12, height: 1),
                   itemBuilder: (context, index) {
                     final passage = passages[index];
                     final query = passage.query;
@@ -96,19 +91,13 @@ class MyPassagesSheet extends StatelessWidget {
                               key: Key('share_my_passage_$query'),
                               tooltip: 'Share $query',
                               onPressed: () => onShare(query),
-                              icon: const Icon(
-                                Icons.ios_share_rounded,
-                                color: Color(0xFFFBBF24),
-                              ),
+                              icon: const Icon(Icons.ios_share_rounded, color: Color(0xFFFBBF24)),
                             ),
                             IconButton(
                               key: Key('remove_my_passage_$query'),
                               tooltip: 'Remove $query',
                               onPressed: () => onRemove(query),
-                              icon: const Icon(
-                                Icons.delete_outline,
-                                color: Colors.white54,
-                              ),
+                              icon: const Icon(Icons.delete_outline, color: Colors.white54),
                             ),
                           ],
                         ),

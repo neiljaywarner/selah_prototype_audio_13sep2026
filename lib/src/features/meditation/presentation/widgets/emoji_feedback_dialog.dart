@@ -10,27 +10,17 @@ import '../../../../core/remote_config/remote_config_service.dart';
 /// Provides a clear, peaceful way for meditators to share encouragement,
 /// feature suggestions, or report issues without developer jargon or friction.
 class EmojiFeedbackDialog extends ConsumerStatefulWidget {
-  const EmojiFeedbackDialog({
-    super.key,
-    this.currentChapter,
-    this.translation,
-  });
+  const EmojiFeedbackDialog({super.key, this.currentChapter, this.translation});
 
   final String? currentChapter;
   final String? translation;
 
-  static Future<void> show(
-    BuildContext context, {
-    String? currentChapter,
-    String? translation,
-  }) {
+  static Future<void> show(BuildContext context, {String? currentChapter, String? translation}) {
     return showDialog<void>(
       context: context,
       barrierDismissible: true,
-      builder: (context) => EmojiFeedbackDialog(
-        currentChapter: currentChapter,
-        translation: translation,
-      ),
+      builder: (context) =>
+          EmojiFeedbackDialog(currentChapter: currentChapter, translation: translation),
     );
   }
 
@@ -128,12 +118,7 @@ class _EmojiFeedbackDialogState extends ConsumerState<EmojiFeedbackDialog> {
       return Dialog(
         backgroundColor: const Color(0xFF161536),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        insetPadding: EdgeInsets.fromLTRB(
-          20,
-          24 + mediaPadding.top,
-          20,
-          24 + mediaPadding.bottom,
-        ),
+        insetPadding: EdgeInsets.fromLTRB(20, 24 + mediaPadding.top, 20, 24 + mediaPadding.bottom),
         child: SafeArea(
           maintainBottomViewPadding: true,
           child: Padding(
@@ -153,7 +138,11 @@ class _EmojiFeedbackDialogState extends ConsumerState<EmojiFeedbackDialog> {
                   const SizedBox(height: 18),
                   const Text(
                     'Thank You!',
-                    style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 10),
@@ -172,7 +161,10 @@ class _EmojiFeedbackDialogState extends ConsumerState<EmojiFeedbackDialog> {
                       padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
                     ),
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Return to Meditation', style: TextStyle(fontWeight: FontWeight.bold)),
+                    child: const Text(
+                      'Return to Meditation',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ],
               ),
@@ -195,12 +187,7 @@ class _EmojiFeedbackDialogState extends ConsumerState<EmojiFeedbackDialog> {
         borderRadius: BorderRadius.circular(24),
         side: BorderSide(color: Colors.indigo.shade700.withValues(alpha: 0.5)),
       ),
-      insetPadding: EdgeInsets.fromLTRB(
-        20,
-        24 + mediaPadding.top,
-        20,
-        24 + mediaPadding.bottom,
-      ),
+      insetPadding: EdgeInsets.fromLTRB(20, 24 + mediaPadding.top, 20, 24 + mediaPadding.bottom),
       child: SafeArea(
         maintainBottomViewPadding: true,
         child: ConstrainedBox(
@@ -224,7 +211,11 @@ class _EmojiFeedbackDialogState extends ConsumerState<EmojiFeedbackDialog> {
                           color: const Color(0xFF6366F1).withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.favorite_rounded, color: Color(0xFFFBBF24), size: 20),
+                        child: const Icon(
+                          Icons.favorite_rounded,
+                          color: Color(0xFFFBBF24),
+                          size: 20,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       const Expanded(
@@ -259,7 +250,11 @@ class _EmojiFeedbackDialogState extends ConsumerState<EmojiFeedbackDialog> {
                   // Sentiment Selector
                   const Text(
                     'HOW IS YOUR MEDITATION EXPERIENCE?',
-                    style: TextStyle(color: Color(0xFFFBBF24), fontSize: 11, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Color(0xFFFBBF24),
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -279,19 +274,19 @@ class _EmojiFeedbackDialogState extends ConsumerState<EmojiFeedbackDialog> {
                               decoration: BoxDecoration(
                                 color: isSel
                                     ? (faceKey == 'happy'
-                                        ? const Color(0xFF10B981).withValues(alpha: 0.2)
-                                        : (faceKey == 'neutral'
-                                            ? const Color(0xFF6366F1).withValues(alpha: 0.25)
-                                            : const Color(0xFFEF4444).withValues(alpha: 0.2)))
+                                          ? const Color(0xFF10B981).withValues(alpha: 0.2)
+                                          : (faceKey == 'neutral'
+                                                ? const Color(0xFF6366F1).withValues(alpha: 0.25)
+                                                : const Color(0xFFEF4444).withValues(alpha: 0.2)))
                                     : Colors.white.withValues(alpha: 0.04),
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                   color: isSel
                                       ? (faceKey == 'happy'
-                                          ? const Color(0xFF10B981)
-                                          : (faceKey == 'neutral'
-                                              ? const Color(0xFFFBBF24)
-                                              : const Color(0xFFF87171)))
+                                            ? const Color(0xFF10B981)
+                                            : (faceKey == 'neutral'
+                                                  ? const Color(0xFFFBBF24)
+                                                  : const Color(0xFFF87171)))
                                       : Colors.white12,
                                   width: isSel ? 2 : 1,
                                 ),
@@ -299,7 +294,10 @@ class _EmojiFeedbackDialogState extends ConsumerState<EmojiFeedbackDialog> {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(opt['emoji'] as String, style: const TextStyle(fontSize: 26)),
+                                  Text(
+                                    opt['emoji'] as String,
+                                    style: const TextStyle(fontSize: 26),
+                                  ),
                                   const SizedBox(height: 6),
                                   Text(
                                     opt['label'] as String,
@@ -397,12 +395,18 @@ class _EmojiFeedbackDialogState extends ConsumerState<EmojiFeedbackDialog> {
                     icon: const Icon(Icons.draw_rounded, size: 16, color: Color(0xFFFBBF24)),
                     label: const Text(
                       'Draw on Screenshot & Send',
-                      style: TextStyle(color: Color(0xFFFBBF24), fontSize: 12, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        color: Color(0xFFFBBF24),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     onPressed: () {
                       final rating = _selectedRating;
                       final face = _selectedFace;
-                      final email = _emailController.text.trim().isNotEmpty ? _emailController.text.trim() : null;
+                      final email = _emailController.text.trim().isNotEmpty
+                          ? _emailController.text.trim()
+                          : null;
                       String? ghToken;
                       try {
                         ghToken = ref.read(remoteConfigProvider).githubFeedbackToken;

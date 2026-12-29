@@ -1,10 +1,14 @@
 import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../logging/app_logger.dart';
 
-const String kFirestoreProjectId =
-    String.fromEnvironment('FIRESTORE_PROJECT_ID', defaultValue: 'selahwordapp');
+const String kFirestoreProjectId = String.fromEnvironment(
+  'FIRESTORE_PROJECT_ID',
+  defaultValue: 'selahwordapp',
+);
 
 class RoadmapFeatureItem {
   final String id;
@@ -86,7 +90,9 @@ class RoadmapFeatureItem {
     final votesStr = fields['votes']?['integerValue'] as String?;
     final votes = votesStr != null ? int.tryParse(votesStr) ?? 0 : 0;
     final isApproved = fields['approved']?['booleanValue'] as bool? ?? false;
-    final status = fields['status']?['stringValue'] as String? ?? (isApproved ? 'approved' : 'pending_approval');
+    final status =
+        fields['status']?['stringValue'] as String? ??
+        (isApproved ? 'approved' : 'pending_approval');
 
     return RoadmapFeatureItem(
       id: id,
@@ -111,8 +117,7 @@ class FeatureVotingService {
     const RoadmapFeatureItem(
       id: 'karaoke_timestamps',
       title: 'Verse & Word-Level Karaoke Timestamps',
-      description:
-          'Synchronized millisecond word highlighting with narrator audio using Faith Comes By Hearing BibleBrain alignment.',
+      description: 'Synchronized millisecond word highlighting with narrator audio using Faith Comes By Hearing BibleBrain alignment.',
       targetVersion: 'v0.3',
       votes: 0,
       isApproved: true,
@@ -121,8 +126,7 @@ class FeatureVotingService {
     const RoadmapFeatureItem(
       id: 'gemini_voice_memorization',
       title: 'Voice Scripture Memorization Check (Gemini AI)',
-      description:
-          'Listen to user recite verses out loud with gentle pauses, checking recitation accuracy and progress.',
+      description: 'Listen to user recite verses out loud with gentle pauses, checking recitation accuracy and progress.',
       targetVersion: 'v0.3.5',
       votes: 0,
       isApproved: true,
@@ -131,8 +135,7 @@ class FeatureVotingService {
     const RoadmapFeatureItem(
       id: 'ambient_soundscapes',
       title: 'Layered Ambient Soundscapes',
-      description:
-          'Background nature audio (gentle rain, temple pads, morning birds) layered softly beneath scripture narration.',
+      description: 'Background nature audio (gentle rain, temple pads, morning birds) layered softly beneath scripture narration.',
       targetVersion: 'v0.4',
       votes: 0,
       isApproved: true,
@@ -141,8 +144,7 @@ class FeatureVotingService {
     const RoadmapFeatureItem(
       id: 'audio_speed_controls',
       title: 'Paced Meditation Speeds (0.75x - 1.25x)',
-      description:
-          'Slow down audio for deep lectio divina contemplation or speed up for faster listening sessions.',
+      description: 'Slow down audio for deep lectio divina contemplation or speed up for faster listening sessions.',
       targetVersion: 'v0.2.2',
       votes: 0,
       isApproved: true,
@@ -151,8 +153,7 @@ class FeatureVotingService {
     const RoadmapFeatureItem(
       id: 'offline_audio_downloads',
       title: 'Full Chapter Offline Audio Downloads',
-      description:
-          'Download narrated audio chapters locally for uninterrupted listening in airplane mode or off-grid retreats.',
+      description: 'Download narrated audio chapters locally for uninterrupted listening in airplane mode or off-grid retreats.',
       targetVersion: 'v0.2.5',
       votes: 0,
       isApproved: true,
@@ -164,13 +165,14 @@ class FeatureVotingService {
   final SharedPreferences? prefs;
 
   FeatureVotingService({Dio? dio, this.prefs})
-      : _dio = dio ??
-            Dio(
-              BaseOptions(
-                connectTimeout: const Duration(seconds: 8),
-                receiveTimeout: const Duration(seconds: 8),
-              ),
-            );
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 8),
+              receiveTimeout: const Duration(seconds: 8),
+            ),
+          );
 
   String get _firestoreBaseUrl =>
       'https://firestore.googleapis.com/v1/projects/$kFirestoreProjectId/databases/(default)/documents/feature_votes';
@@ -242,19 +244,13 @@ class FeatureVotingService {
     final Map<String, RoadmapFeatureItem> featureMap = {};
     for (final def in defaultFeatures) {
       final voteCount = cachedVotes[def.id] ?? def.votes;
-      featureMap[def.id] = def.copyWith(
-        votes: voteCount,
-        hasVoted: votedIds.contains(def.id),
-      );
+      featureMap[def.id] = def.copyWith(votes: voteCount, hasVoted: votedIds.contains(def.id));
     }
 
     // 2. Add local proposals
     for (final prop in localProposals) {
       final voteCount = cachedVotes[prop.id] ?? prop.votes;
-      featureMap[prop.id] = prop.copyWith(
-        votes: voteCount,
-        hasVoted: votedIds.contains(prop.id),
-      );
+      featureMap[prop.id] = prop.copyWith(votes: voteCount, hasVoted: votedIds.contains(prop.id));
     }
 
     // 3. Attempt remote sync from Cloud Firestore REST
@@ -339,10 +335,7 @@ class FeatureVotingService {
   }
 
   Future<void> approveFeature(RoadmapFeatureItem item) async {
-    final approvedItem = item.copyWith(
-      isApproved: true,
-      status: 'approved',
-    );
+    final approvedItem = item.copyWith(isApproved: true, status: 'approved');
 
     // Update local proposal cache
     final localProposals = await getLocalProposals();
@@ -355,10 +348,7 @@ class FeatureVotingService {
   }
 
   Future<void> rejectFeature(RoadmapFeatureItem item) async {
-    final rejectedItem = item.copyWith(
-      isApproved: false,
-      status: 'declined',
-    );
+    final rejectedItem = item.copyWith(isApproved: false, status: 'declined');
 
     // Update local proposal cache
     final localProposals = await getLocalProposals();
@@ -386,7 +376,9 @@ class FeatureVotingService {
           },
         },
       );
-      AppLogger.info('Pushed vote update for ${item.id} (${item.votes}, approved: ${item.isApproved}) to Firestore');
+      AppLogger.info(
+        'Pushed vote update for ${item.id} (${item.votes}, approved: ${item.isApproved}) to Firestore',
+      );
     } catch (e) {
       AppLogger.info('Firestore vote sync deferred (cached locally): $e');
     }

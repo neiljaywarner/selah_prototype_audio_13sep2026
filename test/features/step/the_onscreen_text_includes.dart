@@ -7,9 +7,8 @@ import 'share_passage_harness.dart';
 
 /// Usage: the on-screen text includes {'Look, an hour is coming'}
 Future<void> theOnscreenTextIncludes(WidgetTester tester, String wording) async {
-  final state = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  ).read(chapterPlayerProvider);
+  final state = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+      .read(chapterPlayerProvider);
   expect(
     find.textContaining(wording),
     findsWidgets,

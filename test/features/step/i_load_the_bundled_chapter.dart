@@ -5,14 +5,9 @@ import 'package:selah_prototype_audio_13sep2026/src/features/meditation/domain/c
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presentation/chapter_player_screen.dart';
 
 /// Usage: I load the bundled chapter {'PSA'} {62}
-Future<void> iLoadTheBundledChapter(
-  WidgetTester tester,
-  String bookCode,
-  int chapterNumber,
-) async {
-  final notifier = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  ).read(chapterPlayerProvider.notifier);
+Future<void> iLoadTheBundledChapter(WidgetTester tester, String bookCode, int chapterNumber) async {
+  final notifier = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+      .read(chapterPlayerProvider.notifier);
   final pending = notifier.loadChapter(
     ChapterInfo(
       bookCode: bookCode,

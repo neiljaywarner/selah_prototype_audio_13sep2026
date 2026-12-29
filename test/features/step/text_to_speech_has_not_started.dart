@@ -6,9 +6,8 @@ import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presenta
 
 /// Usage: text to speech has not started
 Future<void> textToSpeechHasNotStarted(WidgetTester tester) async {
-  final state = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  ).read(chapterPlayerProvider);
+  final state = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+      .read(chapterPlayerProvider);
   expect(state.audioMode, AudioMode.narrator);
   expect(state.isPlaying, isFalse);
   expect(state.readAloudPrompt, isTrue);

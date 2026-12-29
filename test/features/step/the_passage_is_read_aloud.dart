@@ -6,9 +6,8 @@ import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presenta
 
 /// Usage: the passage is read aloud
 Future<void> thePassageIsReadAloud(WidgetTester tester) async {
-  final state = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  ).read(chapterPlayerProvider);
+  final state = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+      .read(chapterPlayerProvider);
   expect(state.audioMode, AudioMode.tts);
   expect(state.currentChapter.audioStreamUrl, isEmpty);
   expect(state.activeExcerpt?.startVerse, 32);

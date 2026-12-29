@@ -56,57 +56,51 @@ void main() {
     },
   );
 
-  testWidgets(
-    '1 Corinthians 13:4–7 passage meditation & timing feedback bar',
-    (tester) async {
-      await tester.pumpWidget(const ProviderScope(child: SelahApp()));
+  testWidgets('1 Corinthians 13:4–7 passage meditation & timing feedback bar', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: SelahApp()));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+
+    final cor13Chip = find.textContaining('1 Cor 13:4');
+    if (cor13Chip.evaluate().isNotEmpty) {
+      await tester.tap(cor13Chip.first);
       await tester.pumpAndSettle(const Duration(seconds: 2));
 
-      final cor13Chip = find.textContaining('1 Cor 13:4');
-      if (cor13Chip.evaluate().isNotEmpty) {
-        await tester.tap(cor13Chip.first);
-        await tester.pumpAndSettle(const Duration(seconds: 2));
+      // Verify calibrated Scripture excerpt
+      expect(find.textContaining('Love is patient'), findsOneWidget);
 
-        // Verify calibrated Scripture excerpt
-        expect(find.textContaining('Love is patient'), findsOneWidget);
+      // Verify PassageTimingFeedbackBar
+      expect(find.byType(PassageTimingFeedbackBar), findsOneWidget);
+    }
+  });
 
-        // Verify PassageTimingFeedbackBar
-        expect(find.byType(PassageTimingFeedbackBar), findsOneWidget);
-      }
-    },
-  );
+  testWidgets('Prayer & Feedback streamlined flow from AppBar More Options', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: SelahApp()));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
 
-  testWidgets(
-    'Prayer & Feedback streamlined flow from AppBar More Options',
-    (tester) async {
-      await tester.pumpWidget(const ProviderScope(child: SelahApp()));
-      await tester.pumpAndSettle(const Duration(seconds: 2));
+    // Open PopupMenuButton
+    final moreOptions = find.byIcon(Icons.more_vert_rounded);
+    if (moreOptions.evaluate().isNotEmpty) {
+      await tester.tap(moreOptions);
+      await tester.pumpAndSettle();
 
-      // Open PopupMenuButton
-      final moreOptions = find.byIcon(Icons.more_vert_rounded);
-      if (moreOptions.evaluate().isNotEmpty) {
-        await tester.tap(moreOptions);
-        await tester.pumpAndSettle();
+      // Tap Prayer & Feedback
+      final feedbackItem = find.text('Prayer & Feedback');
+      expect(feedbackItem, findsOneWidget);
+      await tester.tap(feedbackItem);
+      await tester.pumpAndSettle();
 
-        // Tap Prayer & Feedback
-        final feedbackItem = find.text('Prayer & Feedback');
-        expect(feedbackItem, findsOneWidget);
-        await tester.tap(feedbackItem);
-        await tester.pumpAndSettle();
+      // Verify streamlined dialog opens
+      expect(find.byType(EmojiFeedbackDialog), findsOneWidget);
+      expect(find.text('HOW IS YOUR MEDITATION EXPERIENCE?'), findsOneWidget);
+      expect(find.text('Loving it!'), findsOneWidget);
+      expect(find.text('Suggestion'), findsOneWidget);
+      expect(find.text('Needs work'), findsOneWidget);
 
-        // Verify streamlined dialog opens
-        expect(find.byType(EmojiFeedbackDialog), findsOneWidget);
-        expect(find.text('HOW IS YOUR MEDITATION EXPERIENCE?'), findsOneWidget);
-        expect(find.text('Loving it!'), findsOneWidget);
-        expect(find.text('Suggestion'), findsOneWidget);
-        expect(find.text('Needs work'), findsOneWidget);
-
-        // Close dialog
-        final closeBtn = find.byIcon(Icons.close);
-        await tester.tap(closeBtn);
-        await tester.pumpAndSettle();
-        expect(find.byType(EmojiFeedbackDialog), findsNothing);
-      }
-    },
-  );
+      // Close dialog
+      final closeBtn = find.byIcon(Icons.close);
+      await tester.tap(closeBtn);
+      await tester.pumpAndSettle();
+      expect(find.byType(EmojiFeedbackDialog), findsNothing);
+    }
+  });
 }

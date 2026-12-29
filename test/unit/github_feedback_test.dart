@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:feedback/feedback.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,9 +55,14 @@ void main() {
       );
 
       expect(success, isTrue);
-      expect(mockAdapter.lastRequestOptions.uri.toString(),
-          'https://api.github.com/repos/neiljaywarner/selahprivatefeedback/issues');
-      expect(mockAdapter.lastRequestOptions.headers['Authorization'], 'Bearer test_token_secret_123');
+      expect(
+        mockAdapter.lastRequestOptions.uri.toString(),
+        'https://api.github.com/repos/neiljaywarner/selahprivatefeedback/issues',
+      );
+      expect(
+        mockAdapter.lastRequestOptions.headers['Authorization'],
+        'Bearer test_token_secret_123',
+      );
       expect(mockAdapter.lastRequestOptions.headers['Accept'], 'application/vnd.github.v3+json');
 
       final payload = mockAdapter.lastData as Map<String, dynamic>;
@@ -74,10 +80,15 @@ void main() {
         dioClient: testDio,
       );
 
-      expect(url, contains('neiljaywarner/selahprivatefeedback/main/feedback_assets/test_shot.png'));
+      expect(
+        url,
+        contains('neiljaywarner/selahprivatefeedback/main/feedback_assets/test_shot.png'),
+      );
       expect(mockAdapter.lastRequestOptions.method, 'PUT');
-      expect(mockAdapter.lastRequestOptions.uri.toString(),
-          'https://api.github.com/repos/neiljaywarner/selahprivatefeedback/contents/feedback_assets/test_shot.png');
+      expect(
+        mockAdapter.lastRequestOptions.uri.toString(),
+        'https://api.github.com/repos/neiljaywarner/selahprivatefeedback/contents/feedback_assets/test_shot.png',
+      );
       final payload = mockAdapter.lastData as Map<String, dynamic>;
       expect(payload['branch'], 'main');
       expect(payload['content'], isNotEmpty);
@@ -101,8 +112,13 @@ void main() {
       final issueRequest = mockAdapter.requests.firstWhere(
         (r) => r.uri.toString().endsWith('/issues'),
       );
-      expect(issueRequest.uri.toString(), 'https://api.github.com/repos/neiljaywarner/selahprivatefeedback/issues');
-      final issuePayload = mockAdapter.requestBodies[mockAdapter.requests.indexOf(issueRequest)] as Map<String, dynamic>;
+      expect(
+        issueRequest.uri.toString(),
+        'https://api.github.com/repos/neiljaywarner/selahprivatefeedback/issues',
+      );
+      final issuePayload =
+          mockAdapter.requestBodies[mockAdapter.requests.indexOf(issueRequest)]
+              as Map<String, dynamic>;
       expect(issuePayload['title'], contains('[Feedback] 😊 (5/5)'));
       expect(issuePayload['body'], contains('The contemplative pacing is deeply uplifting.'));
       expect(issuePayload['body'], contains('Public IP'));
@@ -110,41 +126,46 @@ void main() {
       expect(issuePayload['body'], contains('believer@example.com'));
     });
 
-    test('submitBetterFeedback routes visual feedback, uploads screenshot, and embeds markdown', () async {
-      final feedback = UserFeedback(
-        text: 'The text overlay is slightly obscured on dark backgrounds.',
-        screenshot: Uint8List.fromList([1, 2, 3, 4, 5]),
-      );
+    test(
+      'submitBetterFeedback routes visual feedback, uploads screenshot, and embeds markdown',
+      () async {
+        final feedback = UserFeedback(
+          text: 'The text overlay is slightly obscured on dark backgrounds.',
+          screenshot: Uint8List.fromList([1, 2, 3, 4, 5]),
+        );
 
-      await FeedbackService.submitBetterFeedback(
-        feedback: feedback,
-        rating: 3,
-        face: 'neutral',
-        email: 'tester@example.com',
-        githubToken: 'gho_dummy_token',
-        dioClient: testDio,
-      );
+        await FeedbackService.submitBetterFeedback(
+          feedback: feedback,
+          rating: 3,
+          face: 'neutral',
+          email: 'tester@example.com',
+          githubToken: 'gho_dummy_token',
+          dioClient: testDio,
+        );
 
-      // Verify that screenshot was uploaded via PUT
-      final uploadRequest = mockAdapter.requests.firstWhere(
-        (r) => r.method == 'PUT' && r.uri.toString().contains('feedback_assets'),
-      );
-      expect(uploadRequest, isNotNull);
+        // Verify that screenshot was uploaded via PUT
+        final uploadRequest = mockAdapter.requests.firstWhere(
+          (r) => r.method == 'PUT' && r.uri.toString().contains('feedback_assets'),
+        );
+        expect(uploadRequest, isNotNull);
 
-      // Verify issue was created via POST with embedded link
-      final issueRequest = mockAdapter.requests.firstWhere(
-        (r) => r.method == 'POST' && r.uri.toString().endsWith('/issues'),
-      );
-      final payload = mockAdapter.requestBodies[mockAdapter.requests.indexOf(issueRequest)] as Map<String, dynamic>;
-      expect(payload['title'], contains('[Feedback] 😐 (3/5)'));
-      expect(payload['body'], contains('The text overlay is slightly obscured'));
-      expect(payload['body'], contains('tester@example.com'));
-      expect(payload['body'], contains('![User Feedback Screenshot]'));
-      expect(payload['body'], contains('feedback_assets'));
-      expect(payload['body'], contains('Public IP'));
-      expect(payload['labels'], contains('screenshot'));
-      expect(payload['labels'], contains('neutral'));
-    });
+        // Verify issue was created via POST with embedded link
+        final issueRequest = mockAdapter.requests.firstWhere(
+          (r) => r.method == 'POST' && r.uri.toString().endsWith('/issues'),
+        );
+        final payload =
+            mockAdapter.requestBodies[mockAdapter.requests.indexOf(issueRequest)]
+                as Map<String, dynamic>;
+        expect(payload['title'], contains('[Feedback] 😐 (3/5)'));
+        expect(payload['body'], contains('The text overlay is slightly obscured'));
+        expect(payload['body'], contains('tester@example.com'));
+        expect(payload['body'], contains('![User Feedback Screenshot]'));
+        expect(payload['body'], contains('feedback_assets'));
+        expect(payload['body'], contains('Public IP'));
+        expect(payload['labels'], contains('screenshot'));
+        expect(payload['labels'], contains('neutral'));
+      },
+    );
 
     test('SelahRemoteConfig parses and stores github_feedback_token securely', () {
       final config = SelahRemoteConfig.fromJson({

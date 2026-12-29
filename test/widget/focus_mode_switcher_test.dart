@@ -16,15 +16,15 @@ void main() {
 
   setUp(() {
     ttsSpeakCalls.clear();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (
-          call,
-        ) async {
-          if (call.method == 'speak') {
-            ttsSpeakCalls.add(call.arguments?.toString() ?? '');
-          }
-          return 1;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('flutter_tts'),
+      (call) async {
+        if (call.method == 'speak') {
+          ttsSpeakCalls.add(call.arguments?.toString() ?? '');
+        }
+        return 1;
+      },
+    );
   });
 
   Future<SharedPreferences> pumpSelah(
@@ -47,53 +47,37 @@ void main() {
     return prefs;
   }
 
-  testWidgets(
-    'default Focus Mode is Meditate-first and hides memorize drills',
-    (tester) async {
-      await pumpSelah(tester);
+  testWidgets('default Focus Mode is Meditate-first and hides memorize drills', (tester) async {
+    await pumpSelah(tester);
 
-      expect(find.byKey(const Key('focus_mode_switcher')), findsOneWidget);
-      expect(find.text('Meditate-first'), findsWidgets);
-      expect(find.byKey(const Key('memorize_practice_panel')), findsNothing);
-      expect(find.textContaining('Loop 1 of 3'), findsOneWidget);
-    },
-  );
+    expect(find.byKey(const Key('focus_mode_switcher')), findsOneWidget);
+    expect(find.text('Meditate-first'), findsWidgets);
+    expect(find.byKey(const Key('memorize_practice_panel')), findsNothing);
+    expect(find.textContaining('Loop 1 of 3'), findsOneWidget);
+  });
 
-  testWidgets(
-    'quick switcher opens Memorize-first practice without starting TTS',
-    (tester) async {
-      final prefs = await pumpSelah(tester);
+  testWidgets('quick switcher opens Memorize-first practice without starting TTS', (tester) async {
+    final prefs = await pumpSelah(tester);
 
-      await tester.tap(find.byKey(const Key('focus_mode_memorize')));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('focus_mode_memorize')));
+    await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('memorize_practice_panel')), findsOneWidget);
-      expect(
-        find.byKey(const Key('memorize_reveal_first_letters')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('memorize_reveal_hidden')), findsOneWidget);
-      expect(find.textContaining('Loop 1 of ∞'), findsOneWidget);
-      expect(
-        prefs.getString(UserPreferences.focusModeKey),
-        FocusMode.memorizeFirst.name,
-      );
-      expect(ttsSpeakCalls, isEmpty);
+    expect(find.byKey(const Key('memorize_practice_panel')), findsOneWidget);
+    expect(find.byKey(const Key('memorize_reveal_first_letters')), findsOneWidget);
+    expect(find.byKey(const Key('memorize_reveal_hidden')), findsOneWidget);
+    expect(find.textContaining('Loop 1 of ∞'), findsOneWidget);
+    expect(prefs.getString(UserPreferences.focusModeKey), FocusMode.memorizeFirst.name);
+    expect(ttsSpeakCalls, isEmpty);
 
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(SelahApp)),
-      );
-      final player = container.read(chapterPlayerProvider);
-      expect(player.audioMode, AudioMode.narrator);
-      expect(player.isPlaying, isFalse);
-      expect(player.repetitions, -1);
-      expect(player.pauseGapSeconds, 0);
-    },
-  );
+    final container = ProviderScope.containerOf(tester.element(find.byType(SelahApp)));
+    final player = container.read(chapterPlayerProvider);
+    expect(player.audioMode, AudioMode.narrator);
+    expect(player.isPlaying, isFalse);
+    expect(player.repetitions, -1);
+    expect(player.pauseGapSeconds, 0);
+  });
 
-  testWidgets('first-letter cues appear on the passage in Memorize-first', (
-    tester,
-  ) async {
+  testWidgets('first-letter cues appear on the passage in Memorize-first', (tester) async {
     await pumpSelah(tester);
     await tester.tap(find.byKey(const Key('focus_mode_memorize')));
     await tester.pumpAndSettle();
@@ -105,73 +89,56 @@ void main() {
     expect(find.textContaining('Love is patient'), findsNothing);
   });
 
-  testWidgets(
-    'switching back to Meditate-first tucks drills away and restores calm defaults',
-    (tester) async {
-      await pumpSelah(tester);
-      await tester.tap(find.byKey(const Key('focus_mode_memorize')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('focus_mode_meditate')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('memorize_practice_panel')), findsNothing);
-      expect(find.textContaining('Love is patient'), findsOneWidget);
-      expect(find.textContaining('Loop 1 of 3'), findsOneWidget);
-      expect(ttsSpeakCalls, isEmpty);
-    },
-  );
-
-  testWidgets(
-    'Settings sheet can flip Focus Mode and the choice survives rebuild',
-    (tester) async {
-      final prefs = await pumpSelah(tester);
-
-      await tester.tap(find.byTooltip('Settings'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const Key('settings_focus_mode_memorize')),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const Key('settings_focus_mode_memorize')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.close));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('memorize_practice_panel')), findsOneWidget);
-      expect(
-        prefs.getString(UserPreferences.focusModeKey),
-        FocusMode.memorizeFirst.name,
-      );
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-          child: const SelahApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('memorize_practice_panel')), findsOneWidget);
-      expect(ttsSpeakCalls, isEmpty);
-    },
-  );
-
-  testWidgets('persisted Memorize-first never auto-starts TTS on launch', (
+  testWidgets('switching back to Meditate-first tucks drills away and restores calm defaults', (
     tester,
   ) async {
-    await pumpSelah(
-      tester,
-      stored: {UserPreferences.focusModeKey: FocusMode.memorizeFirst.name},
+    await pumpSelah(tester);
+    await tester.tap(find.byKey(const Key('focus_mode_memorize')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('focus_mode_meditate')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('memorize_practice_panel')), findsNothing);
+    expect(find.textContaining('Love is patient'), findsOneWidget);
+    expect(find.textContaining('Loop 1 of 3'), findsOneWidget);
+    expect(ttsSpeakCalls, isEmpty);
+  });
+
+  testWidgets('Settings sheet can flip Focus Mode and the choice survives rebuild', (tester) async {
+    final prefs = await pumpSelah(tester);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('settings_focus_mode_memorize')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('settings_focus_mode_memorize')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('memorize_practice_panel')), findsOneWidget);
+    expect(prefs.getString(UserPreferences.focusModeKey), FocusMode.memorizeFirst.name);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: const SelahApp(),
+      ),
     );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('memorize_practice_panel')), findsOneWidget);
+    expect(ttsSpeakCalls, isEmpty);
+  });
+
+  testWidgets('persisted Memorize-first never auto-starts TTS on launch', (tester) async {
+    await pumpSelah(tester, stored: {UserPreferences.focusModeKey: FocusMode.memorizeFirst.name});
 
     expect(find.byKey(const Key('memorize_practice_panel')), findsOneWidget);
     expect(ttsSpeakCalls, isEmpty);
 
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(SelahApp)),
-    );
+    final container = ProviderScope.containerOf(tester.element(find.byType(SelahApp)));
     expect(container.read(chapterPlayerProvider).audioMode, AudioMode.narrator);
     expect(container.read(chapterPlayerProvider).isPlaying, isFalse);
   });

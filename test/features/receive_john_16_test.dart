@@ -41,12 +41,12 @@ import './step/playback_stops_continue.dart';
 
 void main() {
   group('''Receive John 16:32-33''', () {
-    testWidgets('''An old read-aloud answer does not speak the next passage''',
-        (tester) async {
+    testWidgets('''An old read-aloud answer does not speak the next passage''', (tester) async {
       await iOpenTheShareLinkInWhileSignedOut(
-          tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
-          'BSB');
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
+        'BSB',
+      );
       await iPlayTheSharedPassage(tester);
       await iAmAskedBeforeThePassageIsReadAloud(tester);
       await iLoadTheFeaturedPassageWhileTheQuestionIsOpen(tester, '1 Cor 13:4');
@@ -57,9 +57,10 @@ void main() {
     });
     testWidgets('''BSB reads John 16:32-33 aloud''', (tester) async {
       await iOpenTheShareLinkInWhileSignedOut(
-          tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
-          'BSB');
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
+        'BSB',
+      );
       await iSeeThePassage(tester, 'John 16:32-33');
       await iPlayTheSharedPassage(tester);
       await iAmAskedBeforeThePassageIsReadAloud(tester);
@@ -78,9 +79,10 @@ void main() {
     });
     testWidgets('''WEB reads John 16:32-33 aloud''', (tester) async {
       await iOpenTheShareLinkInWhileSignedOut(
-          tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
-          'BSB');
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
+        'BSB',
+      );
       await iChooseTheTranslation(tester, 'WEB');
       await iAmAskedBeforeThePassageIsReadAloud(tester);
       await textToSpeechHasNotStarted(tester);
@@ -96,9 +98,10 @@ void main() {
     });
     testWidgets('''Declining the read aloud leaves John 16 quiet''', (tester) async {
       await iOpenTheShareLinkInWhileSignedOut(
-          tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
-          'BSB');
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
+        'BSB',
+      );
       await iPlayTheSharedPassage(tester);
       await iAmAskedBeforeThePassageIsReadAloud(tester);
       await theHumanNarratorChipIsHidden(tester);
@@ -110,9 +113,10 @@ void main() {
     });
     testWidgets('''Declining read aloud keeps the narrator notice''', (tester) async {
       await iOpenTheShareLinkInWhileSignedOut(
-          tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
-          'BSB');
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
+        'BSB',
+      );
       await iPlayTheSharedPassage(tester);
       await iAmAskedBeforeThePassageIsReadAloud(tester);
       await theOnscreenTextIncludes(tester, 'Narrator stream unavailable');
@@ -123,9 +127,10 @@ void main() {
     });
     testWidgets('''ESV requests John 16:32 and John 16:33''', (tester) async {
       await iOpenTheShareLinkInWhileSignedOut(
-          tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
-          'ESV');
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
+        'ESV',
+      );
       await iSeeThePassage(tester, 'John 16:32-33');
       await iPlayTheSharedPassage(tester);
       await theEsvPassageRequestsInclude(tester, 'John 16:32');
@@ -181,12 +186,14 @@ void main() {
       await theOnscreenTextIncludes(tester, 'The words for this passage are not loaded');
       await theHeadingStays(tester, 'Psalm 62:5-7');
     });
-    testWidgets('''A confirmed read-aloud does not speak the passage that replaced it''',
-        (tester) async {
+    testWidgets('''A confirmed read-aloud does not speak the passage that replaced it''', (
+      tester,
+    ) async {
       await iOpenTheShareLinkInWhileSignedOut(
-          tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
-          'BSB');
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
+        'BSB',
+      );
       await iPlayTheSharedPassage(tester);
       await iAmAskedBeforeThePassageIsReadAloud(tester);
       await playbackStopsAreHeld(tester);

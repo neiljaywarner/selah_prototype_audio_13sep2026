@@ -157,9 +157,8 @@ class PassageShareLink {
     final normalized = _normalize(input);
     if (normalized == null) return null;
 
-    final match = RegExp(
-      r'^(?<book>.+?) (?<chapter>\d+)(?::(?<start>\d+)(?:-(?<end>\d+))?)?$',
-    ).firstMatch(normalized);
+    final match = RegExp(r'^(?<book>.+?) (?<chapter>\d+)(?::(?<start>\d+)(?:-(?<end>\d+))?)?$')
+        .firstMatch(normalized);
     if (match == null) return null;
 
     final book = BibleCanon.findExactBook(match.namedGroup('book')!);
@@ -191,11 +190,7 @@ class PassageShareLink {
   static String buildUrl(String reference, {Uri? page}) {
     final parsed = tryParse(reference);
     if (parsed == null) {
-      throw ArgumentError.value(
-        reference,
-        'reference',
-        'Not a shareable passage',
-      );
+      throw ArgumentError.value(reference, 'reference', 'Not a shareable passage');
     }
     return urlFor(parsed, page: page);
   }
@@ -348,13 +343,9 @@ class PassageShareLink {
   }
 
   static String _base(Uri? page) {
-    if (page != null &&
-        (page.scheme == 'http' || page.scheme == 'https') &&
-        page.host.isNotEmpty) {
+    if (page != null && (page.scheme == 'http' || page.scheme == 'https') && page.host.isNotEmpty) {
       final defaultPort = page.scheme == 'https' ? 443 : 80;
-      final port = page.hasPort && page.port != defaultPort
-          ? ':${page.port}'
-          : '';
+      final port = page.hasPort && page.port != defaultPort ? ':${page.port}' : '';
       return '${page.scheme}://${page.host}$port${_directoryPath(page.path)}';
     }
     return '$publicWebOrigin/';

@@ -30,29 +30,27 @@ void main() {
     });
 
     test('normalizePassageQuery converts en dash to hyphen', () {
-      expect(
-        EsvPassagePolicy.normalizePassageQuery('1 Cor 13:4–7'),
-        '1 Cor 13:4-7',
-      );
+      expect(EsvPassagePolicy.normalizePassageQuery('1 Cor 13:4–7'), '1 Cor 13:4-7');
     });
 
-    test('ChapterInfo with displayTitle formats reference cleanly without appending chapterNumber', () {
-      final info = ChapterInfo(
-        bookCode: 'VRS',
-        bookName: '1 Corinthians 13:4–7',
-        chapterNumber: 1,
-        displayTitle: '1 Corinthians 13:4–7',
-        audioStreamUrl: '',
-        textContent: 'Love is patient...',
-      );
-      expect(info.reference, '1 Corinthians 13:4–7');
-    });
+    test(
+      'ChapterInfo with displayTitle formats reference cleanly without appending chapterNumber',
+      () {
+        final info = ChapterInfo(
+          bookCode: 'VRS',
+          bookName: '1 Corinthians 13:4–7',
+          chapterNumber: 1,
+          displayTitle: '1 Corinthians 13:4–7',
+          audioStreamUrl: '',
+          textContent: 'Love is patient...',
+        );
+        expect(info.reference, '1 Corinthians 13:4–7');
+      },
+    );
 
     test('esvPassagePolicyProvider derives esvConfigured from esvApiClientProvider', () {
       final container = ProviderContainer(
-        overrides: [
-          esvApiClientProvider.overrideWithValue(EsvApiClient(apiKey: 'test-esv-key')),
-        ],
+        overrides: [esvApiClientProvider.overrideWithValue(EsvApiClient(apiKey: 'test-esv-key'))],
       );
       addTearDown(container.dispose);
 

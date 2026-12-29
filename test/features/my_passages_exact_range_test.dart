@@ -14,9 +14,7 @@ import './step/read_aloud_did_not_start.dart';
 
 void main() {
   group('''My passages keeps the exact range''', () {
-    testWidgets('''A saved range stays exact and reopens on the narrator''', (
-      tester,
-    ) async {
+    testWidgets('''A saved range stays exact and reopens on the narrator''', (tester) async {
       await thePassagePlayingIs(tester, '1 Cor 13:4-7');
       await iSaveThePassageToMyPassages(tester);
       await myPassagesLists(tester, '1 Cor 13:4-7');

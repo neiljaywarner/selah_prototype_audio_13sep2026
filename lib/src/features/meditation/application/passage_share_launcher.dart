@@ -32,10 +32,7 @@ class PlatformPassageShareLauncher implements PassageShareLauncher {
       AppLogger.warning('Could not copy the passage link: $error');
     }
     await _sharePlus.share(
-      ShareParams(
-        text: payload.message,
-        subject: 'Selah · ${payload.reference}',
-      ),
+      ShareParams(text: payload.message, subject: 'Selah · ${payload.reference}'),
     );
   }
 }

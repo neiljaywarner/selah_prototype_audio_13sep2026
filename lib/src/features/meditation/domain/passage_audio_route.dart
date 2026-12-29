@@ -72,9 +72,7 @@ class PassageAudioSituation {
   final bool readAloudConfirmed;
 
   bool get requestsVerseRange =>
-      requestedStart != null &&
-      requestedEnd != null &&
-      requestedEnd! >= requestedStart!;
+      requestedStart != null && requestedEnd != null && requestedEnd! >= requestedStart!;
 
   /// True when the request is the curated window, or there is no narrower request.
   bool get matchesCuratedExcerpt {
@@ -108,8 +106,7 @@ PassageAudioDecision decidePassageAudio(PassageAudioSituation situation) {
         : PassageAudioDecision.holdUnaligned;
   }
 
-  final humanAudio =
-      situation.hasBundledChapterAudio || situation.hasChapterStream;
+  final humanAudio = situation.hasBundledChapterAudio || situation.hasChapterStream;
 
   if (situation.matchesCuratedExcerpt && situation.hasBundledChapterAudio) {
     return situation.requestsVerseRange && situation.clipCoversRequestedRange
@@ -117,15 +114,11 @@ PassageAudioDecision decidePassageAudio(PassageAudioSituation situation) {
         : PassageAudioDecision.playNarratorChapter;
   }
 
-  if (situation.requestsVerseRange &&
-      situation.clipCoversRequestedRange &&
-      humanAudio) {
+  if (situation.requestsVerseRange && situation.clipCoversRequestedRange && humanAudio) {
     return PassageAudioDecision.playNarratorClip;
   }
 
-  if (situation.requestsVerseRange &&
-      !situation.clipCoversRequestedRange &&
-      humanAudio) {
+  if (situation.requestsVerseRange && !situation.clipCoversRequestedRange && humanAudio) {
     return askOrSpeak();
   }
 

@@ -26,8 +26,7 @@ void main() {
 
   test('flags synthetic GitHub PAT and masks output', () {
     final fakePat = 'ghp_${'A1b2C3d4E5f6G7h8I9j0'}';
-    final file = File('${tempDir.path}/bundle.js')
-      ..writeAsStringSync('var token = "$fakePat";\n');
+    final file = File('${tempDir.path}/bundle.js')..writeAsStringSync('var token = "$fakePat";\n');
 
     final findings = scanPathsForSecrets([file.path]);
     expect(findings, hasLength(1));

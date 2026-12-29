@@ -4,29 +4,23 @@ import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presenta
 
 void main() {
   group('PopularPassagesBottomSheet Widget Tests', () {
-    testWidgets('renders title, timeframe choice chips, and sort controls',
-        (WidgetTester tester) async {
+    testWidgets('renders title, timeframe choice chips, and sort controls', (
+      WidgetTester tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: PopularPassagesBottomSheet(
-              onSelectPassage: (_) {},
-            ),
-          ),
+          home: Scaffold(body: PopularPassagesBottomSheet(onSelectPassage: (_) {})),
         ),
       );
       await tester.pumpAndSettle();
 
       // Title & Subtitle
       expect(find.text('Popular Passages'), findsOneWidget);
-      expect(
-        find.textContaining('Scriptures where fellow believers'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Scriptures where fellow believers'), findsOneWidget);
 
       // Timeframe chips
       expect(find.text('This Week'), findsOneWidget);
@@ -41,19 +35,16 @@ void main() {
       expect(find.text('Psalm 23'), findsOneWidget);
     });
 
-    testWidgets('toggling sort changes sort label between Meditators and Loops',
-        (WidgetTester tester) async {
+    testWidgets('toggling sort changes sort label between Meditators and Loops', (
+      WidgetTester tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: PopularPassagesBottomSheet(
-              onSelectPassage: (_) {},
-            ),
-          ),
+          home: Scaffold(body: PopularPassagesBottomSheet(onSelectPassage: (_) {})),
         ),
       );
       await tester.pumpAndSettle();
@@ -73,8 +64,9 @@ void main() {
       expect(find.text('Meditators'), findsOneWidget);
     });
 
-    testWidgets('tapping a passage fires onSelectPassage callback with reference',
-        (WidgetTester tester) async {
+    testWidgets('tapping a passage fires onSelectPassage callback with reference', (
+      WidgetTester tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -84,9 +76,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: PopularPassagesBottomSheet(
-              onSelectPassage: (ref) => selectedPassage = ref,
-            ),
+            body: PopularPassagesBottomSheet(onSelectPassage: (ref) => selectedPassage = ref),
           ),
         ),
       );
@@ -99,19 +89,16 @@ void main() {
       expect(selectedPassage, equals('Psalm 23'));
     });
 
-    testWidgets('reverence guardrails: no competitive rank numbers or badges',
-        (WidgetTester tester) async {
+    testWidgets('reverence guardrails: no competitive rank numbers or badges', (
+      WidgetTester tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: PopularPassagesBottomSheet(
-              onSelectPassage: (_) {},
-            ),
-          ),
+          home: Scaffold(body: PopularPassagesBottomSheet(onSelectPassage: (_) {})),
         ),
       );
       await tester.pumpAndSettle();
