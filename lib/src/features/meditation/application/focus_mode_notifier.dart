@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/logging/app_logger.dart';
@@ -13,6 +15,11 @@ class FocusModeNotifier extends Notifier<FocusMode> {
 
   Future<void> setMode(FocusMode mode) async {
     final previous = state;
+    if (mode != previous) {
+      unawaited(
+        ref.read(chapterPlayerProvider.notifier).pauseIfActive(reason: 'focus_mode_switch'),
+      );
+    }
     state = mode;
     _applyAudioDefaults(mode);
     try {

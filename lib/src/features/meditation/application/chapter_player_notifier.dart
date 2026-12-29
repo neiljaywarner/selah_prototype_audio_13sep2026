@@ -1744,6 +1744,13 @@ class ChapterPlayerNotifier extends Notifier<ChapterPlayerState> {
     }
   }
 
+  /// Pauses active playback or an active inter-repetition gap timer.
+  Future<void> pauseIfActive({required String reason}) async {
+    if (state.isPlaying || state.isPausedInGap) {
+      await pause(reason: reason);
+    }
+  }
+
   void seek(Duration pos) {
     if (state.audioMode == AudioMode.narrator) {
       _audioPlayer.seek(pos);
