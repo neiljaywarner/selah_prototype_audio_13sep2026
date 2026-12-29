@@ -5,6 +5,7 @@ class ChapterInfo {
   final String audioStreamUrl;
   final String textContent;
   final String? displayTitle;
+  final String translationLabel;
 
   const ChapterInfo({
     required this.bookCode,
@@ -13,6 +14,7 @@ class ChapterInfo {
     required this.audioStreamUrl,
     required this.textContent,
     this.displayTitle,
+    this.translationLabel = 'BSB',
   });
 
   String get reference => displayTitle ?? '$bookName $chapterNumber';
@@ -24,6 +26,7 @@ class ChapterInfo {
     String? audioStreamUrl,
     String? textContent,
     String? displayTitle,
+    String? translationLabel,
   }) => ChapterInfo(
     bookCode: bookCode ?? this.bookCode,
     bookName: bookName ?? this.bookName,
@@ -31,6 +34,7 @@ class ChapterInfo {
     audioStreamUrl: audioStreamUrl ?? this.audioStreamUrl,
     textContent: textContent ?? this.textContent,
     displayTitle: displayTitle ?? this.displayTitle,
+    translationLabel: translationLabel ?? this.translationLabel,
   );
 }
 
