@@ -36,8 +36,8 @@ name: Android Firebase App Distribution
 
 on:
   push:
-    branches:
-      - main
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       release_notes:
