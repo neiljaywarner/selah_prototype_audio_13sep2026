@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/logging/app_logger.dart';
 import '../../domain/popular_passage.dart';
 import '../../application/popular_passages_service.dart';
@@ -7,11 +8,7 @@ class PopularPassagesBottomSheet extends StatefulWidget {
   final ValueChanged<String> onSelectPassage;
   final PopularPassagesService? service;
 
-  const PopularPassagesBottomSheet({
-    super.key,
-    required this.onSelectPassage,
-    this.service,
-  });
+  const PopularPassagesBottomSheet({super.key, required this.onSelectPassage, this.service});
 
   @override
   State<PopularPassagesBottomSheet> createState() => _PopularPassagesBottomSheetState();
@@ -54,15 +51,10 @@ class _PopularPassagesBottomSheetState extends State<PopularPassagesBottomSheet>
 
   @override
   Widget build(BuildContext context) {
-    final passages = _service.getPopularPassages(
-      timeframe: _timeframe,
-      sortBy: _sortBy,
-    );
+    final passages = _service.getPopularPassages(timeframe: _timeframe, sortBy: _sortBy);
 
     return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.85,
-      ),
+      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
       decoration: const BoxDecoration(
         color: Color(0xFF1E1B4B),
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -233,9 +225,7 @@ class _PopularPassagesBottomSheetState extends State<PopularPassagesBottomSheet>
                         decoration: BoxDecoration(
                           color: const Color(0xFF0F0E26).withValues(alpha: 0.6),
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
@@ -257,7 +247,10 @@ class _PopularPassagesBottomSheetState extends State<PopularPassagesBottomSheet>
                                       ),
                                       const SizedBox(width: 8),
                                       Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
                                         decoration: BoxDecoration(
                                           color: Colors.indigo.withValues(alpha: 0.4),
                                           borderRadius: BorderRadius.circular(8),
@@ -286,10 +279,7 @@ class _PopularPassagesBottomSheetState extends State<PopularPassagesBottomSheet>
                                   const SizedBox(height: 6),
                                   Text(
                                     '${_formatNumber(meditators)} meditators • ${_formatNumber(loops)} loops',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: Colors.indigo.shade200,
-                                    ),
+                                    style: TextStyle(fontSize: 11, color: Colors.indigo.shade200),
                                   ),
                                 ],
                               ),

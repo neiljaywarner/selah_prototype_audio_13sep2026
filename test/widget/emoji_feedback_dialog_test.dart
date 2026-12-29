@@ -4,7 +4,9 @@ import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presenta
 
 void main() {
   group('EmojiFeedbackDialog Streamlined Peaceful Tests (#175)', () {
-    testWidgets('Renders 3 sentiment options and default Loving it! experience', (WidgetTester tester) async {
+    testWidgets('Renders 3 sentiment options and default Loving it! experience', (
+      WidgetTester tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -53,7 +55,9 @@ void main() {
       expect(find.textContaining('Tell Neil'), findsNothing);
     });
 
-    testWidgets('Selecting Suggestion updates hint text and button label', (WidgetTester tester) async {
+    testWidgets('Selecting Suggestion updates hint text and button label', (
+      WidgetTester tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -84,10 +88,15 @@ void main() {
 
       expect(find.text('Send Suggestion'), findsOneWidget);
       final textField = tester.widget<TextField>(find.byKey(const Key('feedback_comment_field')));
-      expect(textField.decoration?.hintText, contains('What features or passages would help your meditation?'));
+      expect(
+        textField.decoration?.hintText,
+        contains('What features or passages would help your meditation?'),
+      );
     });
 
-    testWidgets('Submitting feedback displays peaceful confirmation and returns', (WidgetTester tester) async {
+    testWidgets('Submitting feedback displays peaceful confirmation and returns', (
+      WidgetTester tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -122,10 +131,7 @@ void main() {
         find.byKey(const Key('feedback_comment_field')),
         'The audio timing seems slightly delayed in verse 4.',
       );
-      await tester.enterText(
-        find.byKey(const Key('feedback_email_field')),
-        'seeker@example.com',
-      );
+      await tester.enterText(find.byKey(const Key('feedback_email_field')), 'seeker@example.com');
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('submit_feedback_button')));

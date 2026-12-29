@@ -17,10 +17,7 @@ final esvApiClientProvider = Provider<EsvApiClient>((ref) => EsvApiClient());
 
 /// Decides whether passages load from Crossway ESV or API.Bible narrators.
 class EsvPassagePolicy {
-  const EsvPassagePolicy({
-    required this.esvConfigured,
-    required this.experimentalApiBibleNarrator,
-  });
+  const EsvPassagePolicy({required this.esvConfigured, required this.experimentalApiBibleNarrator});
 
   final bool esvConfigured;
   final bool experimentalApiBibleNarrator;
@@ -39,13 +36,13 @@ class EsvPassagePolicy {
   }
 
   /// Normalizes UI titles (en dash) for ESV `q=` queries.
-  static String normalizePassageQuery(String raw) =>
-      raw.trim().replaceAll(RegExp(r'[–—]'), '-');
+  static String normalizePassageQuery(String raw) => raw.trim().replaceAll(RegExp(r'[–—]'), '-');
 }
 
-final experimentalApiBibleNarratorProvider = NotifierProvider<ExperimentalApiBibleNarratorNotifier, bool>(
-  ExperimentalApiBibleNarratorNotifier.new,
-);
+final experimentalApiBibleNarratorProvider =
+    NotifierProvider<ExperimentalApiBibleNarratorNotifier, bool>(
+      ExperimentalApiBibleNarratorNotifier.new,
+    );
 
 class ExperimentalApiBibleNarratorNotifier extends Notifier<bool> {
   @override

@@ -9,9 +9,8 @@ import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presenta
 Future<void> thePlaceholderIsNotSpoken(WidgetTester tester) async {
   expect(find.byKey(const Key('read_aloud_prompt')), findsNothing);
   expect(find.text('Read aloud'), findsNothing);
-  final state = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  ).read(chapterPlayerProvider);
+  final state = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+      .read(chapterPlayerProvider);
   expect(state.audioMode, AudioMode.narrator);
   expect(state.isPlaying, isFalse);
   expect(state.readAloudConfirmed, isFalse);

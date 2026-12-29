@@ -9,16 +9,12 @@ import 'share_passage_harness.dart';
 ///
 /// The widget harness does not finish the native player load, so this records
 /// the clip length at the same moment production would learn it from the file.
-Future<void> theNextNarratorLoadReportsSeconds(
-  WidgetTester tester,
-  String seconds,
-) async {
+Future<void> theNextNarratorLoadReportsSeconds(WidgetTester tester, String seconds) async {
   final duration = Duration(seconds: int.parse(seconds));
   SharePassageWorld.narratorDurationMicros = duration.inMicroseconds;
   ChapterPlayerNotifier.debugOnAudioLoad = () async {
-    final notifier = ProviderScope.containerOf(
-      tester.element(find.byType(ChapterPlayerScreen)),
-    ).read(chapterPlayerProvider.notifier);
+    final notifier = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+        .read(chapterPlayerProvider.notifier);
     final current = notifier.state;
     notifier.state = current.copyWith(
       isLoading: false,

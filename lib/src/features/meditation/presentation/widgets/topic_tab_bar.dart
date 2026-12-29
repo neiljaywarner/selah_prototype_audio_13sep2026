@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../domain/chapter_info.dart';
 import '../../domain/scripture_topic.dart';
 
@@ -68,11 +69,7 @@ class TopicTabBar extends StatelessWidget {
 }
 
 class _TopicSelectorChip extends StatelessWidget {
-  const _TopicSelectorChip({
-    required this.topic,
-    required this.isSelected,
-    required this.onTap,
-  });
+  const _TopicSelectorChip({required this.topic, required this.isSelected, required this.onTap});
 
   final ScriptureTopic topic;
   final bool isSelected;
@@ -117,11 +114,7 @@ class _TopicSelectorChip extends StatelessWidget {
 }
 
 class _TopicChapterChip extends StatelessWidget {
-  const _TopicChapterChip({
-    required this.chapter,
-    required this.isCurrent,
-    required this.onTap,
-  });
+  const _TopicChapterChip({required this.chapter, required this.isCurrent, required this.onTap});
 
   final ChapterInfo chapter;
   final bool isCurrent;

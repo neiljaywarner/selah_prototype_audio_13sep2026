@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selah_prototype_audio_13sep2026/src/core/remote_config/remote_config_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,9 +64,7 @@ void main() {
         'enable_emoji_feedback': true,
       };
 
-      SharedPreferences.setMockInitialValues({
-        'selah_remote_config_cache': jsonEncode(cachedJson),
-      });
+      SharedPreferences.setMockInitialValues({'selah_remote_config_cache': jsonEncode(cachedJson)});
       final prefs = await SharedPreferences.getInstance();
 
       final service = RemoteConfigService(prefs: prefs);

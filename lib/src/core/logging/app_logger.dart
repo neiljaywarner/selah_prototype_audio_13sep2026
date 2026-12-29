@@ -8,17 +8,16 @@ import '../constants/api_constants.dart';
 class AppLogger {
   static AnalyticsService? _analytics;
   static final Talker talker = TalkerFlutter.init(
-    settings: TalkerSettings(
-      useHistory: true,
-      maxHistoryItems: 200,
-    ),
+    settings: TalkerSettings(useHistory: true, maxHistoryItems: 200),
   );
   static final List<String> _inMemoryLogs = [];
 
   static void init(AnalyticsService analytics) {
     _analytics = analytics;
     registerGlobalErrorHandlers();
-    info('AppLogger initialized with global error wrapper & Talker (Aptabase + Firebase Crashlytics + PostHog)');
+    info(
+      'AppLogger initialized with global error wrapper & Talker (Aptabase + Firebase Crashlytics + PostHog)',
+    );
   }
 
   static void registerGlobalErrorHandlers() {
@@ -37,12 +36,7 @@ class AppLogger {
     };
 
     PlatformDispatcher.instance.onError = (Object err, StackTrace stack) {
-      error(
-        'UncaughtPlatformError',
-        error: err,
-        stackTrace: stack,
-        properties: {'is_fatal': true},
-      );
+      error('UncaughtPlatformError', error: err, stackTrace: stack, properties: {'is_fatal': true});
       return true;
     };
   }
@@ -59,8 +53,12 @@ class AppLogger {
       ..writeln('Active Translation: $activeTranslation')
       ..writeln('Current Chapter: $currentChapter')
       ..writeln('Audio Mode: $audioMode')
-      ..writeln('API.Bible Key Configured: ${kApiBibleKey != "REDACTED" && kApiBibleKey.isNotEmpty}')
-      ..writeln('Aptabase Key Configured: ${kAptabaseAppKey != "REDACTED" && kAptabaseAppKey.isNotEmpty}')
+      ..writeln(
+        'API.Bible Key Configured: ${kApiBibleKey != "REDACTED" && kApiBibleKey.isNotEmpty}',
+      )
+      ..writeln(
+        'Aptabase Key Configured: ${kAptabaseAppKey != "REDACTED" && kAptabaseAppKey.isNotEmpty}',
+      )
       ..writeln('ESV Key Configured: ${kEsvApiKey != "REDACTED" && kEsvApiKey.isNotEmpty}')
       ..writeln('--- RECENT LOGS (${_inMemoryLogs.length}) ---');
     for (final line in _inMemoryLogs) {

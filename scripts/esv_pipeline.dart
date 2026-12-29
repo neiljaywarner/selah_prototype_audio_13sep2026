@@ -24,7 +24,12 @@ String getEsvKey() {
 
 Future<int> runProcess(String executable, List<String> args, {String? cwd}) async {
   print('▶ Running: $executable ${args.join(" ")}');
-  final p = await Process.start(executable, args, workingDirectory: cwd, mode: ProcessStartMode.inheritStdio);
+  final p = await Process.start(
+    executable,
+    args,
+    workingDirectory: cwd,
+    mode: ProcessStartMode.inheritStdio,
+  );
   return await p.exitCode;
 }
 
@@ -35,7 +40,9 @@ void main(List<String> args) async {
     stderr.writeln('❌ ESV_API_KEY could not be found in environment or ~/.zshrc');
     exit(1);
   }
-  print('🔑 ESV_API_KEY loaded successfully (${key.substring(0, 4)}...${key.substring(key.length - 4)})');
+  print(
+    '🔑 ESV_API_KEY loaded successfully (${key.substring(0, 4)}...${key.substring(key.length - 4)})',
+  );
 
   final projectDir = Directory.current.path;
 
@@ -77,7 +84,15 @@ void main(List<String> args) async {
     final devId = '58221JEBF20835';
     // Launch app
     await runProcess('adb', ['-s', devId, 'shell', 'am', 'force-stop', 'app.selahword.audio']);
-    await runProcess('adb', ['-s', devId, 'shell', 'am', 'start', '-n', 'app.selahword.audio/.MainActivity']);
+    await runProcess('adb', [
+      '-s',
+      devId,
+      'shell',
+      'am',
+      'start',
+      '-n',
+      'app.selahword.audio/.MainActivity',
+    ]);
     await Future.delayed(const Duration(seconds: 3));
 
     // Clear logcat

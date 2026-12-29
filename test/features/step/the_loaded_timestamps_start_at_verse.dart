@@ -5,9 +5,9 @@ import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presenta
 
 /// Usage: the loaded timestamps start at verse {4}
 Future<void> theLoadedTimestampsStartAtVerse(WidgetTester tester, int verse) async {
-  final timestamps = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  ).read(chapterPlayerProvider.notifier).currentTimestampsForTest;
+  final timestamps = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+      .read(chapterPlayerProvider.notifier)
+      .currentTimestampsForTest;
   expect(timestamps, isNotNull);
   expect(timestamps!.first.verse, verse);
 }

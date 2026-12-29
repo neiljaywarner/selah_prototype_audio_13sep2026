@@ -16,26 +16,22 @@ import './step/playback_is_unavailable.dart';
 void main() {
   group('''Open an Android App Link''', () {
     testWidgets('''A cold start opens the shared passage''', (tester) async {
-      await theAppOpensFromTheAndroidLink(
-          tester, 'https://selahword.web.app/?ref=1+Cor+13:4-7');
+      await theAppOpensFromTheAndroidLink(tester, 'https://selahword.web.app/?ref=1+Cor+13:4-7');
       await iSeeThePassage(tester, '1 Cor 13:4-7');
       await iAmNotAskedToSignIn(tester);
       await iAmNotAskedToReadAloud(tester);
       await readAloudDidNotStart(tester);
     });
-    testWidgets('''A link while the app is open switches the passage''',
-        (tester) async {
+    testWidgets('''A link while the app is open switches the passage''', (tester) async {
       await theAppIsOpenSignedOut(tester);
-      await anAndroidLinkArrives(
-          tester, 'https://selahword.web.app/?ref=Psalm+62:5-7');
+      await anAndroidLinkArrives(tester, 'https://selahword.web.app/?ref=Psalm+62:5-7');
       await iSeeThePassage(tester, 'Psalm 62:5-7');
       await iAmNotAskedToSignIn(tester);
       await iAmNotAskedToReadAloud(tester);
       await readAloudDidNotStart(tester);
     });
     testWidgets('''A bad Android link shows a friendly error''', (tester) async {
-      await theAppOpensFromTheAndroidLink(
-          tester, 'https://selahword.web.app/?ref=NotABook+99:1');
+      await theAppOpensFromTheAndroidLink(tester, 'https://selahword.web.app/?ref=NotABook+99:1');
       await iSeeAFriendlyPassageError(tester);
       await playbackIsUnavailable(tester);
       await iAmNotAskedToReadAloud(tester);

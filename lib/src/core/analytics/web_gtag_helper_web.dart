@@ -1,4 +1,5 @@
 import 'dart:js_interop';
+
 import 'package:flutter/foundation.dart';
 
 /// JS interop binding to the global `window.gtag` function initialized in `web/index.html`.

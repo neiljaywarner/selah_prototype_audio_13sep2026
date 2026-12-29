@@ -36,10 +36,7 @@ void main() {
 
     test('a range that is not the curated window does not borrow that window', () {
       final cache = OfflineScriptureCache(null);
-      expect(
-        cache.getOfflineText('BSB', '1CO', 13, startVerse: 8, endVerse: 13),
-        isNull,
-      );
+      expect(cache.getOfflineText('BSB', '1CO', 13, startVerse: 8, endVerse: 13), isNull);
       expect(
         cache.getOfflineText('BSB', '1CO', 13, startVerse: 4, endVerse: 7),
         contains('Love is patient'),
@@ -59,7 +56,10 @@ void main() {
         {
           'chapter': {
             'content': [
-              {'type': 'heading', 'content': ['A psalm']},
+              {
+                'type': 'heading',
+                'content': ['A psalm'],
+              },
               {
                 'type': 'verse',
                 'number': 5,
@@ -91,7 +91,11 @@ void main() {
           {
             'chapter': {
               'content': [
-                {'type': 'verse', 'number': 5, 'content': ['Rest in God alone.']},
+                {
+                  'type': 'verse',
+                  'number': 5,
+                  'content': ['Rest in God alone.'],
+                },
               ],
             },
           },
@@ -118,10 +122,11 @@ void main() {
       expect(curated!.startVerse, 1);
       expect(curated.endVerse, 2);
       expect(curated.toEsvPassageQuery(), isNot('Psalm 62:5-7'));
-      expect(
-        EsvApiClient.expandToSingleVerses(shared.toEsvPassageQuery()),
-        ['Psalm 62:5', 'Psalm 62:6', 'Psalm 62:7'],
-      );
+      expect(EsvApiClient.expandToSingleVerses(shared.toEsvPassageQuery()), [
+        'Psalm 62:5',
+        'Psalm 62:6',
+        'Psalm 62:7',
+      ]);
       expect(
         EsvApiClient.expandToSingleVerses(curated.toEsvPassageQuery()),
         isNot(contains('Psalm 62:5')),

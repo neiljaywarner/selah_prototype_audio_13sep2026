@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selah_prototype_audio_13sep2026/src/core/cache/offline_scripture_cache.dart';
 import 'package:selah_prototype_audio_13sep2026/src/core/karaoke/timestamp_loader.dart';
@@ -33,11 +34,17 @@ void main() {
       final jsonList = jsonDecode(file.readAsStringSync()) as List<dynamic>;
       expect(jsonList, isNotEmpty);
 
-      final timestamps = jsonList.map((e) => VerseTimestamp.fromJson(e as Map<String, dynamic>)).toList();
+      final timestamps = jsonList
+          .map((e) => VerseTimestamp.fromJson(e as Map<String, dynamic>))
+          .toList();
 
       final firstVerse = timestamps.first;
       expect(firstVerse.verse, equals(4), reason: 'First timestamp must be verse 4');
-      expect(firstVerse.startMs, equals(39600), reason: 'Audio starts at 39.6s narrator pause boundary');
+      expect(
+        firstVerse.startMs,
+        equals(39600),
+        reason: 'Audio starts at 39.6s narrator pause boundary',
+      );
       expect(firstVerse.text, startsWith('Love is patient, love is kind'));
 
       // Check all 4 verses 4..7 exist in order
@@ -56,11 +63,17 @@ void main() {
       final jsonList = jsonDecode(file.readAsStringSync()) as List<dynamic>;
       expect(jsonList, isNotEmpty);
 
-      final timestamps = jsonList.map((e) => VerseTimestamp.fromJson(e as Map<String, dynamic>)).toList();
+      final timestamps = jsonList
+          .map((e) => VerseTimestamp.fromJson(e as Map<String, dynamic>))
+          .toList();
 
       final firstVerse = timestamps.first;
       expect(firstVerse.verse, equals(4));
-      expect(firstVerse.startMs, equals(40900), reason: 'WEB audio starts at 40.9s narrator pause boundary');
+      expect(
+        firstVerse.startMs,
+        equals(40900),
+        reason: 'WEB audio starts at 40.9s narrator pause boundary',
+      );
       expect(firstVerse.text, startsWith('Love is patient, love is kind'));
 
       expect(timestamps.map((t) => t.verse).toList(), equals([4, 5, 6, 7]));
@@ -73,11 +86,17 @@ void main() {
       final jsonList = jsonDecode(file.readAsStringSync()) as List<dynamic>;
       expect(jsonList, isNotEmpty);
 
-      final timestamps = jsonList.map((e) => VerseTimestamp.fromJson(e as Map<String, dynamic>)).toList();
+      final timestamps = jsonList
+          .map((e) => VerseTimestamp.fromJson(e as Map<String, dynamic>))
+          .toList();
 
       final firstVerse = timestamps.first;
       expect(firstVerse.verse, equals(4), reason: 'First timestamp must be verse 4');
-      expect(firstVerse.startMs, equals(14880), reason: 'Audio starts at 14.88s narrator pause boundary');
+      expect(
+        firstVerse.startMs,
+        equals(14880),
+        reason: 'Audio starts at 14.88s narrator pause boundary',
+      );
       expect(firstVerse.text, startsWith('Love is patient, love is kind'));
 
       expect(timestamps.map((t) => t.verse).toList(), equals([4, 5, 6, 7]));
@@ -87,43 +106,50 @@ void main() {
       }
     });
 
-    test('Audio seek boundary (39,600ms) matches Verse 4 karaoke highlight at character index 0', () {
-      final corinthiansPreset = kFeaturedChapters.firstWhere(
-        (c) => c.bookCode == '1CO' && c.chapterNumber == 13,
-      );
+    test(
+      'Audio seek boundary (39,600ms) matches Verse 4 karaoke highlight at character index 0',
+      () {
+        final corinthiansPreset = kFeaturedChapters.firstWhere(
+          (c) => c.bookCode == '1CO' && c.chapterNumber == 13,
+        );
 
-      final file = File('assets/timestamps/BSB/1CO_13.json');
-      final jsonList = jsonDecode(file.readAsStringSync()) as List<dynamic>;
-      final timestamps = jsonList.map((e) => VerseTimestamp.fromJson(e as Map<String, dynamic>)).toList();
+        final file = File('assets/timestamps/BSB/1CO_13.json');
+        final jsonList = jsonDecode(file.readAsStringSync()) as List<dynamic>;
+        final timestamps = jsonList
+            .map((e) => VerseTimestamp.fromJson(e as Map<String, dynamic>))
+            .toList();
 
-      // Simulate player reaching 39,600ms (where audio player seeks)
-      const playerPositionMs = 39600;
+        // Simulate player reaching 39,600ms (where audio player seeks)
+        const playerPositionMs = 39600;
 
-      VerseTimestamp? activeVerse;
-      for (final vt in timestamps) {
-        if (playerPositionMs >= vt.startMs && playerPositionMs < vt.endMs) {
-          activeVerse = vt;
-          break;
+        VerseTimestamp? activeVerse;
+        for (final vt in timestamps) {
+          if (playerPositionMs >= vt.startMs && playerPositionMs < vt.endMs) {
+            activeVerse = vt;
+            break;
+          }
         }
-      }
 
-      expect(activeVerse, isNotNull);
-      expect(activeVerse!.verse, equals(4));
+        expect(activeVerse, isNotNull);
+        expect(activeVerse!.verse, equals(4));
 
-      // In the chapter text, verse 4 must start at index 0 (opening text)
-      final fullText = corinthiansPreset.textContent;
-      // Normalizing for whitespace check
-      expect(fullText.startsWith('Love is patient, love is kind'), isTrue);
+        // In the chapter text, verse 4 must start at index 0 (opening text)
+        final fullText = corinthiansPreset.textContent;
+        // Normalizing for whitespace check
+        expect(fullText.startsWith('Love is patient, love is kind'), isTrue);
 
-      // Verify that verse 4 text can be located at character index 0
-      final idx = fullText.indexOf('Love is patient, love is kind');
-      expect(idx, equals(0));
-    });
+        // Verify that verse 4 text can be located at character index 0
+        final idx = fullText.indexOf('Love is patient, love is kind');
+        expect(idx, equals(0));
+      },
+    );
 
     test('Progressive playback through 1 Cor 13:4-7 highlights each verse sequentially', () {
       final file = File('assets/timestamps/BSB/1CO_13.json');
       final jsonList = jsonDecode(file.readAsStringSync()) as List<dynamic>;
-      final timestamps = jsonList.map((e) => VerseTimestamp.fromJson(e as Map<String, dynamic>)).toList();
+      final timestamps = jsonList
+          .map((e) => VerseTimestamp.fromJson(e as Map<String, dynamic>))
+          .toList();
 
       // Test position sample in each verse range
       final testCases = [
@@ -166,28 +192,33 @@ void main() {
       expect(webText.contains('If I speak with the tongues'), isFalse);
     });
 
-    test('BibleReferenceParser resolves "1 Cor 13:4-7", "1Cor 13:4-7", and "1 Corinthians 13:4-7"', () {
-      final queries = [
-        '1 Cor 13:4-7',
-        '1Cor 13:4-7',
-        '1 Corinthians 13:4-7',
-        '1CO 13:4-7',
-        '1 Cor 13',
-      ];
+    test(
+      'BibleReferenceParser resolves "1 Cor 13:4-7", "1Cor 13:4-7", and "1 Corinthians 13:4-7"',
+      () {
+        final queries = [
+          '1 Cor 13:4-7',
+          '1Cor 13:4-7',
+          '1 Corinthians 13:4-7',
+          '1CO 13:4-7',
+          '1 Cor 13',
+        ];
 
-      for (final q in queries) {
-        final suggestions = BibleReferenceParser.getSuggestions(q);
-        expect(suggestions, isNotEmpty, reason: 'Query "$q" must return suggestions');
-        final first = suggestions.first;
-        expect(first.book.code, equals('1CO'), reason: 'Query "$q" must match 1CO');
-        expect(first.chapter, equals(13), reason: 'Query "$q" must match chapter 13');
-      }
-    });
+        for (final q in queries) {
+          final suggestions = BibleReferenceParser.getSuggestions(q);
+          expect(suggestions, isNotEmpty, reason: 'Query "$q" must return suggestions');
+          final first = suggestions.first;
+          expect(first.book.code, equals('1CO'), reason: 'Query "$q" must match 1CO');
+          expect(first.chapter, equals(13), reason: 'Query "$q" must match chapter 13');
+        }
+      },
+    );
 
     test('Playing 1 Cor 13:4-7 for 3 repetitions retains clip boundaries [39.6s, 72.5s] across all 3 loops', () {
       final file = File('assets/timestamps/BSB/1CO_13.json');
       final jsonList = jsonDecode(file.readAsStringSync()) as List<dynamic>;
-      final timestamps = jsonList.map((e) => VerseTimestamp.fromJson(e as Map<String, dynamic>)).toList();
+      final timestamps = jsonList
+          .map((e) => VerseTimestamp.fromJson(e as Map<String, dynamic>))
+          .toList();
 
       final excerpt = PassageExcerpt.forChapter('1CO', 13);
       expect(excerpt, isNotNull);
@@ -200,17 +231,32 @@ void main() {
       for (int loop = 1; loop <= 3; loop++) {
         final loopWindow = excerpt.clipWindow(timestamps);
         expect(loopWindow, isNotNull, reason: 'Loop $loop must have valid clip window');
-        expect(loopWindow!.start.inMilliseconds, equals(39600), reason: 'Loop $loop must start at 39,600ms (verse 4)');
-        expect(loopWindow.end.inMilliseconds, equals(72500), reason: 'Loop $loop must end at 72,500ms (verse 7)');
+        expect(
+          loopWindow!.start.inMilliseconds,
+          equals(39600),
+          reason: 'Loop $loop must start at 39,600ms (verse 4)',
+        );
+        expect(
+          loopWindow.end.inMilliseconds,
+          equals(72500),
+          reason: 'Loop $loop must end at 72,500ms (verse 7)',
+        );
 
         // Relative position 0ms in the clip maps to verse 4 (startMs 39600)
         final posAtStartMs = 0 + loopWindow.start.inMilliseconds;
-        final vAtStart = timestamps.firstWhere((t) => posAtStartMs >= t.startMs && posAtStartMs < t.endMs);
+        final vAtStart = timestamps.firstWhere(
+          (t) => posAtStartMs >= t.startMs && posAtStartMs < t.endMs,
+        );
         expect(vAtStart.verse, equals(4), reason: 'Loop $loop start must highlight verse 4');
 
         // Relative position at end of clip maps to verse 7 (endMs 72500)
-        final posAtEndMs = (loopWindow.end - loopWindow.start).inMilliseconds - 100 + loopWindow.start.inMilliseconds;
-        final vAtEnd = timestamps.firstWhere((t) => posAtEndMs >= t.startMs && posAtEndMs <= t.endMs);
+        final posAtEndMs =
+            (loopWindow.end - loopWindow.start).inMilliseconds -
+            100 +
+            loopWindow.start.inMilliseconds;
+        final vAtEnd = timestamps.firstWhere(
+          (t) => posAtEndMs >= t.startMs && posAtEndMs <= t.endMs,
+        );
         expect(vAtEnd.verse, equals(7), reason: 'Loop $loop end must highlight verse 7');
       }
     });
@@ -218,7 +264,10 @@ void main() {
     test('kFeaturedChapters contains curated demo passages', () {
       expect(kFeaturedChapters.length, equals(5));
       final references = kFeaturedChapters.map((c) => c.reference).toList();
-      expect(references, equals(['1 Cor 13:4–7', 'Matt 11:28–30', 'Rom 8:31–39', 'Psalm 23', '1 Peter 5:7–9']));
+      expect(
+        references,
+        equals(['1 Cor 13:4–7', 'Matt 11:28–30', 'Rom 8:31–39', 'Psalm 23', '1 Peter 5:7–9']),
+      );
 
       // Matthew 11:28-30
       final mat = kFeaturedChapters.firstWhere((c) => c.bookCode == 'MAT');

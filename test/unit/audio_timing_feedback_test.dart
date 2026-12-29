@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selah_prototype_audio_13sep2026/src/core/feedback/feedback_service.dart';
@@ -56,47 +57,56 @@ void main() {
       expect(mockAdapter.requests, isEmpty);
     });
 
-    test('submitAudioTimingFeedback thumbs-down creates GitHub issue with audio-alignment label', () async {
-      final success = await FeedbackService.submitAudioTimingFeedback(
-        passageTitle: 'Psalm 23:1-3',
-        translationCode: 'BSB',
-        isThumbsUp: false,
-        startedWrong: true,
-        endedWrong: true,
-        userNote: 'Verse 1 clipped first word',
-        githubToken: 'MOCK_TEST_TOKEN',
-        dioClient: testDio,
-      );
+    test(
+      'submitAudioTimingFeedback thumbs-down creates GitHub issue with audio-alignment label',
+      () async {
+        final success = await FeedbackService.submitAudioTimingFeedback(
+          passageTitle: 'Psalm 23:1-3',
+          translationCode: 'BSB',
+          isThumbsUp: false,
+          startedWrong: true,
+          endedWrong: true,
+          userNote: 'Verse 1 clipped first word',
+          githubToken: 'MOCK_TEST_TOKEN',
+          dioClient: testDio,
+        );
 
-      expect(success, isTrue);
-      expect(mockAdapter.requests.length, 1);
-      final req = mockAdapter.lastRequestOptions;
-      expect(req.uri.toString(), 'https://api.github.com/repos/neiljaywarner/selahprivatefeedback/issues');
-      final data = mockAdapter.lastData as Map;
-      expect(data['title'], contains('[Audio Timing] 👎 Psalm 23:1-3 (BSB)'));
-      expect(data['labels'], contains('audio-alignment'));
-      expect(data['body'], contains('Verse 1 clipped first word'));
-      expect(data['body'], contains('Timing Start'));
-      expect(data['body'], contains('Timing End'));
-    });
+        expect(success, isTrue);
+        expect(mockAdapter.requests.length, 1);
+        final req = mockAdapter.lastRequestOptions;
+        expect(
+          req.uri.toString(),
+          'https://api.github.com/repos/neiljaywarner/selahprivatefeedback/issues',
+        );
+        final data = mockAdapter.lastData as Map;
+        expect(data['title'], contains('[Audio Timing] 👎 Psalm 23:1-3 (BSB)'));
+        expect(data['labels'], contains('audio-alignment'));
+        expect(data['body'], contains('Verse 1 clipped first word'));
+        expect(data['body'], contains('Timing Start'));
+        expect(data['body'], contains('Timing End'));
+      },
+    );
 
-    test('submitAudioTimingFeedback with timestampsMissing creates calibration task issue', () async {
-      final success = await FeedbackService.submitAudioTimingFeedback(
-        passageTitle: 'John 3:16-17',
-        translationCode: 'BSB',
-        isThumbsUp: false,
-        timestampsMissing: true,
-        githubToken: 'MOCK_TEST_TOKEN',
-        dioClient: testDio,
-      );
+    test(
+      'submitAudioTimingFeedback with timestampsMissing creates calibration task issue',
+      () async {
+        final success = await FeedbackService.submitAudioTimingFeedback(
+          passageTitle: 'John 3:16-17',
+          translationCode: 'BSB',
+          isThumbsUp: false,
+          timestampsMissing: true,
+          githubToken: 'MOCK_TEST_TOKEN',
+          dioClient: testDio,
+        );
 
-      expect(success, isTrue);
-      expect(mockAdapter.requests.length, 1);
-      final data = mockAdapter.lastData as Map;
-      expect(data['title'], contains('[Passage Alignment] 👎 John 3:16-17 (BSB)'));
-      expect(data['body'], contains('Verse Alignment'));
-      expect(data['body'], contains('Issue #95 / #119'));
-    });
+        expect(success, isTrue);
+        expect(mockAdapter.requests.length, 1);
+        final data = mockAdapter.lastData as Map;
+        expect(data['title'], contains('[Passage Alignment] 👎 John 3:16-17 (BSB)'));
+        expect(data['body'], contains('Verse Alignment'));
+        expect(data['body'], contains('Issue #95 / #119'));
+      },
+    );
 
     test('requestPassageAlignment submits dedicated passage request issue', () async {
       final success = await FeedbackService.requestPassageAlignment(

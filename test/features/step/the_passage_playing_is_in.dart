@@ -17,9 +17,7 @@ Future<void> thePassagePlayingIsIn(
   await pumpSharePassageApp(tester);
   final parsed = PassageShareLink.tryParse(reference);
   expect(parsed, isNotNull, reason: 'Test reference should be shareable');
-  final container = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  );
+  final container = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)));
   container.read(chapterPlayerProvider.notifier).presentSharedPassage(parsed!);
   await tester.pump();
 }

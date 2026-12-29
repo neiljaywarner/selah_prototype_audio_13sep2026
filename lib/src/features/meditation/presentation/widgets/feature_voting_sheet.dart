@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/feedback/feedback_service.dart';
 import 'emoji_feedback_dialog.dart';
 
@@ -50,10 +51,12 @@ class _FeatureVotingSheetState extends ConsumerState<FeatureVotingSheet> {
       _isSuggesting = true;
     });
 
-    await ref.read(featureVotingProvider.notifier).proposeFeature(
-      title: title,
-      description: desc.isNotEmpty ? desc : 'Community proposed feature',
-    );
+    await ref
+        .read(featureVotingProvider.notifier)
+        .proposeFeature(
+          title: title,
+          description: desc.isNotEmpty ? desc : 'Community proposed feature',
+        );
 
     if (mounted) {
       setState(() {
@@ -64,7 +67,9 @@ class _FeatureVotingSheetState extends ConsumerState<FeatureVotingSheet> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('✨ Feature idea submitted for curator review! Thank you for co-building Selah. 🙏'),
+          content: Text(
+            '✨ Feature idea submitted for curator review! Thank you for co-building Selah. 🙏',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -116,241 +121,276 @@ class _FeatureVotingSheetState extends ConsumerState<FeatureVotingSheet> {
         ),
         child: SingleChildScrollView(
           child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.how_to_vote_rounded, color: Color(0xFFFBBF24), size: 24),
-                    SizedBox(width: 8),
-                    Text(
-                      'Feature Roadmap & Feedback',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-                  ],
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white54, size: 20),
-                  onPressed: () => Navigator.of(context).pop(),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.how_to_vote_rounded, color: Color(0xFFFBBF24), size: 24),
+                      SizedBox(width: 8),
+                      Text(
+                        'Feature Roadmap & Feedback',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white54, size: 20),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Vote for the next features you want in Selah, or send us a personal prayer / suggestion.',
+                style: TextStyle(fontSize: 12, color: Colors.white70),
+              ),
+              const Divider(color: Colors.white12, height: 24),
+
+              if (votingState.isCuratorMode) ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF312E81),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFBBF24)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.shield_outlined, color: Color(0xFFFBBF24), size: 16),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          '🛡️ Curator Mode Active — Reviewing Community Submissions',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => votingNotifier.toggleCuratorMode(),
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(40, 24),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text(
+                          'Exit',
+                          style: TextStyle(fontSize: 11, color: Color(0xFFFBBF24)),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Vote for the next features you want in Selah, or send us a personal prayer / suggestion.',
-              style: TextStyle(fontSize: 12, color: Colors.white70),
-            ),
-            const Divider(color: Colors.white12, height: 24),
 
-            if (votingState.isCuratorMode) ...[
-              Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF312E81),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFBBF24)),
-                ),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  _curatorTapCount++;
+                  if (_curatorTapCount >= 5) {
+                    _curatorTapCount = 0;
+                    final willBeCurator = !votingState.isCuratorMode;
+                    votingNotifier.toggleCuratorMode();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          willBeCurator
+                              ? '🛡️ Curator Mode Active: Reviewing pending suggestions'
+                              : 'Curator Mode deactivated.',
+                        ),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                },
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Icon(Icons.shield_outlined, color: Color(0xFFFBBF24), size: 16),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text(
-                        '🛡️ Curator Mode Active — Reviewing Community Submissions',
-                        style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w600),
+                    const Text(
+                      'COMMUNITY FEATURE VOTING',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF6366F1),
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    TextButton(
-                      onPressed: () => votingNotifier.toggleCuratorMode(),
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(40, 24),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: const Text('Exit', style: TextStyle(fontSize: 11, color: Color(0xFFFBBF24))),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (votingState.isLoading)
+                          const Padding(
+                            padding: EdgeInsets.only(right: 8),
+                            child: SizedBox(
+                              width: 12,
+                              height: 12,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.5,
+                                color: Color(0xFF6366F1),
+                              ),
+                            ),
+                          ),
+                        InkWell(
+                          onTap: () => setState(() => _showSuggestForm = !_showSuggestForm),
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _showSuggestForm
+                                      ? Icons.remove_circle_outline
+                                      : Icons.add_circle_outline,
+                                  size: 13,
+                                  color: const Color(0xFFFBBF24),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  _showSuggestForm ? 'Cancel' : 'Suggest Feature',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Color(0xFFFBBF24),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-            ],
+              const SizedBox(height: 8),
 
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                _curatorTapCount++;
-                if (_curatorTapCount >= 5) {
-                  _curatorTapCount = 0;
-                  final willBeCurator = !votingState.isCuratorMode;
-                  votingNotifier.toggleCuratorMode();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        willBeCurator
-                            ? '🛡️ Curator Mode Active: Reviewing pending suggestions'
-                            : 'Curator Mode deactivated.',
-                      ),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                }
-              },
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'COMMUNITY FEATURE VOTING',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF6366F1), fontWeight: FontWeight.bold),
+              if (_showSuggestForm) ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F0E26),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFFBBF24).withValues(alpha: 0.4)),
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (votingState.isLoading)
-                        const Padding(
-                          padding: EdgeInsets.only(right: 8),
-                          child: SizedBox(
-                            width: 12,
-                            height: 12,
-                            child: CircularProgressIndicator(strokeWidth: 1.5, color: Color(0xFF6366F1)),
+                      const Text(
+                        'PROPOSE A NEW FEATURE FOR SELAH',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFFFBBF24),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _suggestTitleController,
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        decoration: InputDecoration(
+                          hintText: 'Feature name (e.g., Audio Sleep Timer)',
+                          hintStyle: const TextStyle(color: Colors.white38, fontSize: 12),
+                          filled: true,
+                          fillColor: const Color(0xFF1E1B4B),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none,
                           ),
                         ),
-                      InkWell(
-                        onTap: () => setState(() => _showSuggestForm = !_showSuggestForm),
-                        borderRadius: BorderRadius.circular(6),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          child: Row(
-                            children: [
-                              Icon(
-                                _showSuggestForm ? Icons.remove_circle_outline : Icons.add_circle_outline,
-                                size: 13,
-                                color: const Color(0xFFFBBF24),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                _showSuggestForm ? 'Cancel' : 'Suggest Feature',
-                                style: const TextStyle(fontSize: 11, color: Color(0xFFFBBF24), fontWeight: FontWeight.w600),
-                              ),
-                            ],
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _suggestDescController,
+                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                        maxLines: 2,
+                        decoration: InputDecoration(
+                          hintText: 'Brief description of how it helps your meditation...',
+                          hintStyle: const TextStyle(color: Colors.white38, fontSize: 11),
+                          filled: true,
+                          fillColor: const Color(0xFF1E1B4B),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: ElevatedButton.icon(
+                          onPressed: _isSuggesting ? null : _submitSuggestFeature,
+                          icon: _isSuggesting
+                              ? const SizedBox(
+                                  width: 12,
+                                  height: 12,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 1.5,
+                                    color: Colors.black,
+                                  ),
+                                )
+                              : const Icon(Icons.send_rounded, size: 14, color: Colors.black),
+                          label: Text(
+                            _isSuggesting ? 'Submitting...' : 'Submit to Roadmap',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFFBBF24),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
+                ),
+              ],
 
-            if (_showSuggestForm) ...[
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F0E26),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFFBBF24).withValues(alpha: 0.4)),
+              ...votingState.features.map(
+                (feature) => _FeatureVotingTile(
+                  feature: feature,
+                  isCuratorMode: votingState.isCuratorMode,
+                  onVote: () => votingNotifier.toggleVote(feature.id),
+                  onApprove: () => votingNotifier.approveFeature(feature.id),
+                  onReject: () => votingNotifier.rejectFeature(feature.id),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'PROPOSE A NEW FEATURE FOR SELAH',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFFBBF24)),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _suggestTitleController,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
-                      decoration: InputDecoration(
-                        hintText: 'Feature name (e.g., Audio Sleep Timer)',
-                        hintStyle: const TextStyle(color: Colors.white38, fontSize: 12),
-                        filled: true,
-                        fillColor: const Color(0xFF1E1B4B),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _suggestDescController,
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
-                      maxLines: 2,
-                      decoration: InputDecoration(
-                        hintText: 'Brief description of how it helps your meditation...',
-                        hintStyle: const TextStyle(color: Colors.white38, fontSize: 11),
-                        filled: true,
-                        fillColor: const Color(0xFF1E1B4B),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: ElevatedButton.icon(
-                        onPressed: _isSuggesting ? null : _submitSuggestFeature,
-                        icon: _isSuggesting
-                            ? const SizedBox(
-                                width: 12,
-                                height: 12,
-                                child: CircularProgressIndicator(strokeWidth: 1.5, color: Colors.black),
-                              )
-                            : const Icon(Icons.send_rounded, size: 14, color: Colors.black),
-                        label: Text(
-                          _isSuggesting ? 'Submitting...' : 'Submit to Roadmap',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFBBF24),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              ),
+
+              const Divider(color: Colors.white12, height: 28),
+
+              _DirectFeedbackSection(
+                feedbackController: _feedbackController,
+                emailController: _emailController,
+                isSubmitting: _isSubmitting,
+                statusMessage: _statusMessage,
+                selectedSentiment: _selectedSentiment,
+                onSentimentChanged: (s) => setState(() => _selectedSentiment = s),
+                selectedNps: _selectedNps,
+                onNpsChanged: (n) => setState(() => _selectedNps = n),
+                onSubmit: _submitFeedback,
               ),
             ],
-
-            ...votingState.features.map(
-              (feature) => _FeatureVotingTile(
-                feature: feature,
-                isCuratorMode: votingState.isCuratorMode,
-                onVote: () => votingNotifier.toggleVote(feature.id),
-                onApprove: () => votingNotifier.approveFeature(feature.id),
-                onReject: () => votingNotifier.rejectFeature(feature.id),
-              ),
-            ),
-
-            const Divider(color: Colors.white12, height: 28),
-
-            _DirectFeedbackSection(
-              feedbackController: _feedbackController,
-              emailController: _emailController,
-              isSubmitting: _isSubmitting,
-              statusMessage: _statusMessage,
-              selectedSentiment: _selectedSentiment,
-              onSentimentChanged: (s) => setState(() => _selectedSentiment = s),
-              selectedNps: _selectedNps,
-              onNpsChanged: (n) => setState(() => _selectedNps = n),
-              onSubmit: _submitFeedback,
-            ),
-          ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
 
 class _FeatureVotingTile extends StatelessWidget {
@@ -389,11 +429,7 @@ class _FeatureVotingTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _VoteButton(
-                votes: feature.votes,
-                hasVoted: feature.hasVoted,
-                onTap: onVote,
-              ),
+              _VoteButton(votes: feature.votes, hasVoted: feature.hasVoted, onTap: onVote),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -421,7 +457,11 @@ class _FeatureVotingTile extends StatelessWidget {
                             ),
                             child: const Text(
                               'Pending Review',
-                              style: TextStyle(fontSize: 9, color: Color(0xFFFBBF24), fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                fontSize: 9,
+                                color: Color(0xFFFBBF24),
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         Container(
@@ -457,7 +497,10 @@ class _FeatureVotingTile extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: onReject,
                   icon: const Icon(Icons.close_rounded, size: 14, color: Colors.redAccent),
-                  label: const Text('Decline', style: TextStyle(fontSize: 11, color: Colors.redAccent)),
+                  label: const Text(
+                    'Decline',
+                    style: TextStyle(fontSize: 11, color: Colors.redAccent),
+                  ),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: Colors.redAccent),
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -468,7 +511,14 @@ class _FeatureVotingTile extends StatelessWidget {
                 ElevatedButton.icon(
                   onPressed: onApprove,
                   icon: const Icon(Icons.check_rounded, size: 14, color: Colors.black),
-                  label: const Text('Approve', style: TextStyle(fontSize: 11, color: Colors.black, fontWeight: FontWeight.bold)),
+                  label: const Text(
+                    'Approve',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.black,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF10B981),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -485,11 +535,7 @@ class _FeatureVotingTile extends StatelessWidget {
 }
 
 class _VoteButton extends StatelessWidget {
-  const _VoteButton({
-    required this.votes,
-    required this.hasVoted,
-    required this.onTap,
-  });
+  const _VoteButton({required this.votes, required this.hasVoted, required this.onTap});
 
   final int votes;
   final bool hasVoted;
@@ -508,9 +554,7 @@ class _VoteButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: hasVoted ? const Color(0xFFFBBF24) : const Color(0xFF1E1B4B),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: hasVoted ? const Color(0xFFFBBF24) : Colors.white12,
-            ),
+            border: Border.all(color: hasVoted ? const Color(0xFFFBBF24) : Colors.white12),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -613,7 +657,11 @@ class _DirectFeedbackSection extends StatelessWidget {
             ),
             Text(
               '$selectedNps / 10',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFFBBF24)),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFFFBBF24),
+              ),
             ),
           ],
         ),
@@ -670,10 +718,7 @@ class _DirectFeedbackSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (statusMessage != null) ...[
-          Text(
-            statusMessage!,
-            style: const TextStyle(fontSize: 12, color: Colors.greenAccent),
-          ),
+          Text(statusMessage!, style: const TextStyle(fontSize: 12, color: Colors.greenAccent)),
           const SizedBox(height: 8),
         ],
         SizedBox(
@@ -732,18 +777,19 @@ class _DirectFeedbackSection extends StatelessWidget {
                 label: const Text('Email Neil Directly', style: TextStyle(fontSize: 11)),
                 onPressed: () {
                   final feedbackText = feedbackController.text.trim();
-                  Clipboard.setData(ClipboardData(
-                    text: 'To: ${FeedbackService.defaultFeedbackEmail}\n'
-                        'Subject: [Selah Feedback] Experience / Suggestion\n\n'
-                        'Sentiment: $selectedSentiment\n'
-                        'NPS: $selectedNps/10\n\n'
-                        'Feedback:\n${feedbackText.isNotEmpty ? feedbackText : "(Enter your reflection/prayer here)"}',
-                  ));
+                  Clipboard.setData(
+                    ClipboardData(
+                      text:
+                          'To: ${FeedbackService.defaultFeedbackEmail}\n'
+                          'Subject: [Selah Feedback] Experience / Suggestion\n\n'
+                          'Sentiment: $selectedSentiment\n'
+                          'NPS: $selectedNps/10\n\n'
+                          'Feedback:\n${feedbackText.isNotEmpty ? feedbackText : "(Enter your reflection/prayer here)"}',
+                    ),
+                  );
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text(
-                        'Email copied! Send to neilwarner+selah@gmail.com',
-                      ),
+                      content: Text('Email copied! Send to neilwarner+selah@gmail.com'),
                       backgroundColor: Color(0xFF4338CA),
                       duration: Duration(seconds: 4),
                     ),
@@ -781,9 +827,7 @@ class _SentimentChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected ? const Color(0xFF6366F1) : const Color(0xFF0F0E26),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected ? const Color(0xFF818CF8) : Colors.white12,
-          ),
+          border: Border.all(color: isSelected ? const Color(0xFF818CF8) : Colors.white12),
         ),
         child: Text(
           label,
@@ -799,11 +843,7 @@ class _SentimentChip extends StatelessWidget {
 }
 
 class _NpsScoreChip extends StatelessWidget {
-  const _NpsScoreChip({
-    required this.score,
-    required this.isSelected,
-    required this.onSelect,
-  });
+  const _NpsScoreChip({required this.score, required this.isSelected, required this.onSelect});
 
   final int score;
   final bool isSelected;
@@ -819,9 +859,7 @@ class _NpsScoreChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected ? const Color(0xFFFBBF24) : const Color(0xFF0F0E26),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected ? const Color(0xFFFBBF24) : Colors.white12,
-          ),
+          border: Border.all(color: isSelected ? const Color(0xFFFBBF24) : Colors.white12),
         ),
         child: Center(
           child: Text(

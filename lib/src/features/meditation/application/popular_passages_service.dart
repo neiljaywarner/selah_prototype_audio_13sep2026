@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../domain/popular_passage.dart';
 
 final popularPassagesServiceProvider = Provider<PopularPassagesService>((ref) {
@@ -9,7 +10,7 @@ class PopularPassagesService {
   final List<PopularPassage> _passages;
 
   PopularPassagesService({List<PopularPassage>? passages})
-      : _passages = passages ?? kCuratedPopularPassages;
+    : _passages = passages ?? kCuratedPopularPassages;
 
   List<PopularPassage> getPopularPassages({
     PopularTimeframe timeframe = PopularTimeframe.thisWeek,

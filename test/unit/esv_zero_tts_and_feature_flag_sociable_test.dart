@@ -87,61 +87,62 @@ void main() {
     loadedAudioSources.clear();
     failJustAudioLoad = false;
 
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (call) async {
-      if (call.method == 'speak') {
-        ttsSpeakCalls.add(call.arguments?.toString() ?? '');
-      }
-      return 1;
-    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('flutter_tts'),
+      (call) async {
+        if (call.method == 'speak') {
+          ttsSpeakCalls.add(call.arguments?.toString() ?? '');
+        }
+        return 1;
+      },
+    );
 
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('com.ryanheise.just_audio.methods'),
       (call) async {
         if (call.method == 'init') {
           final id = (call.arguments as Map)['id'] as String;
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-              .setMockMethodCallHandler(
-            MethodChannel('com.ryanheise.just_audio.methods.$id'),
-            (playerCall) async {
-              if (playerCall.method == 'load') {
-                if (failJustAudioLoad) {
-                  throw PlatformException(
-                    code: 'abort',
-                    message: 'Simulated HTML5 <audio> stream error',
+              .setMockMethodCallHandler(MethodChannel('com.ryanheise.just_audio.methods.$id'), (
+                playerCall,
+              ) async {
+                if (playerCall.method == 'load') {
+                  if (failJustAudioLoad) {
+                    throw PlatformException(
+                      code: 'abort',
+                      message: 'Simulated HTML5 <audio> stream error',
+                    );
+                  }
+                  final args = playerCall.arguments as Map;
+                  final source = args['audioSource'] as Map;
+                  loadedAudioSources.add(source);
+                  final messenger =
+                      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+                  const codec = StandardMethodCodec();
+                  final event = <String, dynamic>{
+                    'processingState': 3,
+                    'updateTime': DateTime.now().millisecondsSinceEpoch,
+                    'updatePosition': 0,
+                    'bufferedPosition': 0,
+                    'duration': 24000000,
+                    'icyMetadata': null,
+                    'currentIndex': 0,
+                    'androidAudioSessionId': null,
+                  };
+                  messenger.handlePlatformMessage(
+                    'com.ryanheise.just_audio.events.$id',
+                    codec.encodeSuccessEnvelope(event),
+                    (_) {},
                   );
+                  return {'duration': 24000000};
                 }
-                final args = playerCall.arguments as Map;
-                final source = args['audioSource'] as Map;
-                loadedAudioSources.add(source);
-                final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-                const codec = StandardMethodCodec();
-                final event = <String, dynamic>{
-                  'processingState': 3,
-                  'updateTime': DateTime.now().millisecondsSinceEpoch,
-                  'updatePosition': 0,
-                  'bufferedPosition': 0,
-                  'duration': 24000000,
-                  'icyMetadata': null,
-                  'currentIndex': 0,
-                  'androidAudioSessionId': null,
-                };
-                messenger.handlePlatformMessage(
-                  'com.ryanheise.just_audio.events.$id',
-                  codec.encodeSuccessEnvelope(event),
-                  (_) {},
-                );
-                return {'duration': 24000000};
-              }
-              if (playerCall.method == 'play') return {};
-              if (playerCall.method == 'pause') return {};
-              if (playerCall.method == 'stop') return {};
-              if (playerCall.method == 'setVolume') return {};
-              if (playerCall.method == 'seek') return {};
-              return {};
-            },
-          );
+                if (playerCall.method == 'play') return {};
+                if (playerCall.method == 'pause') return {};
+                if (playerCall.method == 'stop') return {};
+                if (playerCall.method == 'setVolume') return {};
+                if (playerCall.method == 'seek') return {};
+                return {};
+              });
           return {};
         }
         return {};
@@ -215,44 +216,57 @@ void main() {
       await notifier.play();
 
       final state = container.read(chapterPlayerProvider);
-      expect(observedModes, everyElement(AudioMode.narrator),
-          reason: 'audioMode must NEVER flash to AudioMode.tts even while loading');
+      expect(
+        observedModes,
+        everyElement(AudioMode.narrator),
+        reason: 'audioMode must NEVER flash to AudioMode.tts even while loading',
+      );
       expect(state.audioMode, AudioMode.narrator);
       expect(state.activeTranslation, 'ESV');
       expect(state.infoNotice, isNull);
       expect(state.lastError, isNull);
-      expect(state.currentChapter.audioStreamUrl,
-          'https://audio.esv.org/hw/1%20Cor%2013%3A4-7.mp3');
-      expect(loadedAudioSources, isNotEmpty);
-      expect(loadedAudioSources.last['headers'], isNull,
-          reason: 'audio.esv.org CDN URLs must not attach custom headers that break Web');
-      expect(ttsSpeakCalls, isEmpty);
-    });
-
-    test('Selecting 1 Peter 5:7–9 preset chip plays Crossway human narrator with zero TTS', () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final adapter = _ScriptedEsvHttpAdapter();
-
-      final container = ProviderContainer(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          esvApiClientProvider.overrideWithValue(makeClient(adapter)),
-        ],
+      expect(
+        state.currentChapter.audioStreamUrl,
+        'https://audio.esv.org/hw/1%20Cor%2013%3A4-7.mp3',
       );
-      addTearDown(container.dispose);
-
-      final peterPreset = kFeaturedChapters.firstWhere((c) => c.bookCode == '1PE');
-      await container.read(chapterPlayerProvider.notifier).loadChapter(peterPreset);
-
-      final state = container.read(chapterPlayerProvider);
-      expect(state.audioMode, AudioMode.narrator);
-      expect(state.activeTranslation, 'ESV');
-      expect(state.currentChapter.audioStreamUrl,
-          'https://audio.esv.org/hw/1%20Peter%205%3A7-9.mp3');
-      expect(state.infoNotice, isNull);
+      expect(loadedAudioSources, isNotEmpty);
+      expect(
+        loadedAudioSources.last['headers'],
+        isNull,
+        reason: 'audio.esv.org CDN URLs must not attach custom headers that break Web',
+      );
       expect(ttsSpeakCalls, isEmpty);
     });
+
+    test(
+      'Selecting 1 Peter 5:7–9 preset chip plays Crossway human narrator with zero TTS',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final adapter = _ScriptedEsvHttpAdapter();
+
+        final container = ProviderContainer(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            esvApiClientProvider.overrideWithValue(makeClient(adapter)),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final peterPreset = kFeaturedChapters.firstWhere((c) => c.bookCode == '1PE');
+        await container.read(chapterPlayerProvider.notifier).loadChapter(peterPreset);
+
+        final state = container.read(chapterPlayerProvider);
+        expect(state.audioMode, AudioMode.narrator);
+        expect(state.activeTranslation, 'ESV');
+        expect(
+          state.currentChapter.audioStreamUrl,
+          'https://audio.esv.org/hw/1%20Peter%205%3A7-9.mp3',
+        );
+        expect(state.infoNotice, isNull);
+        expect(ttsSpeakCalls, isEmpty);
+      },
+    );
 
     test('ESV network failure NEVER falls through to NIV notice or TTS in routeAndPlayChapter, loadChapter, or fetchAndPlaySingleVerse', () async {
       SharedPreferences.setMockInitialValues({});

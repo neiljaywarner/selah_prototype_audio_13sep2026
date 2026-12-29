@@ -6,9 +6,8 @@ import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presenta
 
 /// Usage: the duration bar shows {'00:17'}
 Future<void> theDurationBarShows(WidgetTester tester, String label) async {
-  final state = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  ).read(chapterPlayerProvider);
+  final state = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+      .read(chapterPlayerProvider);
   expect(
     _durationLabel(tester),
     label,
@@ -23,17 +22,9 @@ Future<void> theDurationBarShows(WidgetTester tester, String label) async {
 
 String _durationLabel(WidgetTester tester) {
   final times = find.byWidgetPredicate((widget) {
-    return widget is Text &&
-        RegExp(r'^\d{2}:\d{2}$').hasMatch(widget.data ?? '');
+    return widget is Text && RegExp(r'^\d{2}:\d{2}$').hasMatch(widget.data ?? '');
   });
-  expect(
-    times,
-    findsNWidgets(2),
-    reason: 'Position and duration labels should both be on screen',
-  );
-  final labels = times
-      .evaluate()
-      .map((element) => (element.widget as Text).data!)
-      .toList();
+  expect(times, findsNWidgets(2), reason: 'Position and duration labels should both be on screen');
+  final labels = times.evaluate().map((element) => (element.widget as Text).data!).toList();
   return labels.last;
 }

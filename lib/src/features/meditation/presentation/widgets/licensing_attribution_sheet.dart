@@ -6,10 +6,7 @@ import '../../domain/bible_translation.dart';
 /// Modal bottom sheet displaying Scripture & Audio licensing attributions,
 /// narrator credits, API.Bible Fair Use compliance, and offline boundaries.
 class LicensingAttributionSheet extends StatelessWidget {
-  const LicensingAttributionSheet({
-    super.key,
-    required this.translation,
-  });
+  const LicensingAttributionSheet({super.key, required this.translation});
 
   final BibleTranslation translation;
 
@@ -32,12 +29,7 @@ class LicensingAttributionSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        24,
-        20,
-        24 + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + MediaQuery.paddingOf(context).bottom),
       decoration: const BoxDecoration(
         color: Color(0xFF1E1B4B),
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -91,7 +83,9 @@ class LicensingAttributionSheet extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: translation.isLicensed ? const Color(0xFFFBBF24) : Colors.greenAccent,
+                        color: translation.isLicensed
+                            ? const Color(0xFFFBBF24)
+                            : Colors.greenAccent,
                       ),
                     ),
                   ),
@@ -118,7 +112,8 @@ class LicensingAttributionSheet extends StatelessWidget {
               _AttributionSection(
                 title: 'Narrator & Audio Production',
                 icon: Icons.mic_rounded,
-                content: 'Narrator: ${translation.narratorCredit}\n\n${translation.audioLicensingTerms}',
+                content:
+                    'Narrator: ${translation.narratorCredit}\n\n${translation.audioLicensingTerms}',
               ),
               const SizedBox(height: 14),
               const _AttributionSection(
@@ -159,11 +154,7 @@ class LicensingAttributionSheet extends StatelessWidget {
 }
 
 class _AttributionSection extends StatelessWidget {
-  const _AttributionSection({
-    required this.title,
-    required this.icon,
-    required this.content,
-  });
+  const _AttributionSection({required this.title, required this.icon, required this.content});
 
   final String title;
   final IconData icon;
@@ -196,10 +187,7 @@ class _AttributionSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            content,
-            style: const TextStyle(fontSize: 11, height: 1.45, color: Colors.white70),
-          ),
+          Text(content, style: const TextStyle(fontSize: 11, height: 1.45, color: Colors.white70)),
         ],
       ),
     );

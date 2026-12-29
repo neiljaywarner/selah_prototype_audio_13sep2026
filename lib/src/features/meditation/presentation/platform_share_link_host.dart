@@ -21,8 +21,7 @@ class PlatformShareLinkHost extends StatefulWidget {
   State<PlatformShareLinkHost> createState() => PlatformShareLinkHostState();
 }
 
-class PlatformShareLinkHostState extends State<PlatformShareLinkHost>
-    with WidgetsBindingObserver {
+class PlatformShareLinkHostState extends State<PlatformShareLinkHost> with WidgetsBindingObserver {
   final List<VoidCallback> _listeners = [];
 
   /// Decoded `ref` from the latest link, such as `1 Cor 13:4-7`.

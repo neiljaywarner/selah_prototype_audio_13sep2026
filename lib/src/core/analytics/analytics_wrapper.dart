@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'analytics_service.dart';
 
 class AnalyticsWrapper implements AnalyticsService {
@@ -18,9 +19,7 @@ class AnalyticsWrapper implements AnalyticsService {
   @override
   Future<void> logEvent(String eventName, [Map<String, dynamic>? properties]) async {
     for (final provider in _providers) {
-      unawaited(
-        provider.logEvent(eventName, properties).catchError((_) {}),
-      );
+      unawaited(provider.logEvent(eventName, properties).catchError((_) {}));
     }
   }
 

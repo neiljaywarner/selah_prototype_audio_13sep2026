@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presentation/widgets/chapter_picker_dialog.dart';
 
 void main() {
-  testWidgets('ChapterPickerDialog auto-switches to numeric keyboard on "John "', (WidgetTester tester) async {
+  testWidgets('ChapterPickerDialog auto-switches to numeric keyboard on "John "', (
+    WidgetTester tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -59,37 +61,36 @@ void main() {
     expect(selectedBookName, equals('John'));
   });
 
-  testWidgets('ChapterPickerDialog reverts to text keyboard when backspacing to incomplete prefix', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(800, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'ChapterPickerDialog reverts to text keyboard when backspacing to incomplete prefix',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: ChapterPickerDialog(
-            onChapterSelected: (_, _, _) {},
-          ),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: ChapterPickerDialog(onChapterSelected: (_, _, _) {})),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    final searchFieldFinder = find.byType(TextField);
+      final searchFieldFinder = find.byType(TextField);
 
-    // Type "Rom "
-    await tester.enterText(searchFieldFinder, 'Rom ');
-    await tester.pumpAndSettle();
+      // Type "Rom "
+      await tester.enterText(searchFieldFinder, 'Rom ');
+      await tester.pumpAndSettle();
 
-    TextField textField = tester.widget<TextField>(find.byType(TextField));
-    expect(textField.keyboardType, equals(TextInputType.number));
+      TextField textField = tester.widget<TextField>(find.byType(TextField));
+      expect(textField.keyboardType, equals(TextInputType.number));
 
-    // Backspace to "Ro"
-    await tester.enterText(searchFieldFinder, 'Ro');
-    await tester.pumpAndSettle();
+      // Backspace to "Ro"
+      await tester.enterText(searchFieldFinder, 'Ro');
+      await tester.pumpAndSettle();
 
-    textField = tester.widget<TextField>(find.byType(TextField));
-    expect(textField.keyboardType, equals(TextInputType.text));
-    expect(find.textContaining('Numeric keypad active'), findsNothing);
-  });
+      textField = tester.widget<TextField>(find.byType(TextField));
+      expect(textField.keyboardType, equals(TextInputType.text));
+      expect(find.textContaining('Numeric keypad active'), findsNothing);
+    },
+  );
 }

@@ -9,9 +9,8 @@ import 'share_passage_harness.dart';
 
 /// Usage: playback has not started
 Future<void> playbackHasNotStarted(WidgetTester tester) async {
-  final state = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  ).read(chapterPlayerProvider);
+  final state = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+      .read(chapterPlayerProvider);
   expect(
     SharePassageWorld.narratorPlayerCalls,
     contains('load'),

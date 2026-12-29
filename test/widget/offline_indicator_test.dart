@@ -7,11 +7,7 @@ void main() {
     testWidgets('renders bundled state correctly with emerald styling and icon', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: OfflineIndicator(isOffline: true, isBundled: true),
-            ),
-          ),
+          home: Scaffold(body: Center(child: OfflineIndicator(isOffline: true, isBundled: true))),
         ),
       );
 
@@ -21,14 +17,12 @@ void main() {
       expect(find.text('Cached'), findsNothing);
     });
 
-    testWidgets('renders cached offline state correctly with amber styling and icon', (tester) async {
+    testWidgets('renders cached offline state correctly with amber styling and icon', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: OfflineIndicator(isOffline: true, isBundled: false),
-            ),
-          ),
+          home: Scaffold(body: Center(child: OfflineIndicator(isOffline: true, isBundled: false))),
         ),
       );
 
@@ -38,14 +32,12 @@ void main() {
       expect(find.text('Bundled'), findsNothing);
     });
 
-    testWidgets('renders streaming online state correctly with indigo styling and icon', (tester) async {
+    testWidgets('renders streaming online state correctly with indigo styling and icon', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: OfflineIndicator(isOffline: false, isBundled: false),
-            ),
-          ),
+          home: Scaffold(body: Center(child: OfflineIndicator(isOffline: false, isBundled: false))),
         ),
       );
 
@@ -55,14 +47,12 @@ void main() {
       expect(find.text('Bundled'), findsNothing);
     });
 
-    testWidgets('tapping bundled indicator triggers SnackBar with bundled explanation', (tester) async {
+    testWidgets('tapping bundled indicator triggers SnackBar with bundled explanation', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: OfflineIndicator(isOffline: true, isBundled: true),
-            ),
-          ),
+          home: Scaffold(body: Center(child: OfflineIndicator(isOffline: true, isBundled: true))),
         ),
       );
 
@@ -81,12 +71,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: Center(
-              child: OfflineIndicator(
-                isOffline: true,
-                onTap: () => tapped = true,
-              ),
-            ),
+            body: Center(child: OfflineIndicator(isOffline: true, onTap: () => tapped = true)),
           ),
         ),
       );

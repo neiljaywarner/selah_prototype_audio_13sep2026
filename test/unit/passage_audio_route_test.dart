@@ -130,27 +130,24 @@ void main() {
       );
     });
 
-    test(
-      '1 Cor 13:8-13 does not play the bundled 13:4-7 file or start TTS',
-      () {
-        expect(
-          decidePassageAudio(
-            const PassageAudioSituation(
-              esvMode: false,
-              translationHasNarrator: true,
-              hasBundledChapterAudio: true,
-              hasChapterStream: true,
-              requestedStart: 8,
-              requestedEnd: 13,
-              curatedStart: 4,
-              curatedEnd: 7,
-              clipCoversRequestedRange: false,
-            ),
+    test('1 Cor 13:8-13 does not play the bundled 13:4-7 file or start TTS', () {
+      expect(
+        decidePassageAudio(
+          const PassageAudioSituation(
+            esvMode: false,
+            translationHasNarrator: true,
+            hasBundledChapterAudio: true,
+            hasChapterStream: true,
+            requestedStart: 8,
+            requestedEnd: 13,
+            curatedStart: 4,
+            curatedEnd: 7,
+            clipCoversRequestedRange: false,
           ),
-          PassageAudioDecision.askBeforeReadAloud,
-        );
-      },
-    );
+        ),
+        PassageAudioDecision.askBeforeReadAloud,
+      );
+    });
 
     test('1 Cor 13:4-7 clips the bundled narrator', () {
       expect(

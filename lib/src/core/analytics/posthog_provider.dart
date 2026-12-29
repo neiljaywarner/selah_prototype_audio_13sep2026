@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+
 import 'analytics_service.dart';
 
 class PostHogAnalyticsProvider implements AnalyticsService {
@@ -14,15 +16,16 @@ class PostHogAnalyticsProvider implements AnalyticsService {
     this.apiKey = 'REDACTED',
     this.host = 'https://us.i.posthog.com',
     Dio? dioClient,
-  }) : _dio = dioClient ??
-            Dio(
-              BaseOptions(
-                baseUrl: host.endsWith('/') ? host.substring(0, host.length - 1) : host,
-                connectTimeout: const Duration(seconds: 5),
-                receiveTimeout: const Duration(seconds: 5),
-                headers: {'Content-Type': 'application/json'},
-              ),
-            );
+  }) : _dio =
+           dioClient ??
+           Dio(
+             BaseOptions(
+               baseUrl: host.endsWith('/') ? host.substring(0, host.length - 1) : host,
+               connectTimeout: const Duration(seconds: 5),
+               receiveTimeout: const Duration(seconds: 5),
+               headers: {'Content-Type': 'application/json'},
+             ),
+           );
 
   bool get isInitialized => _initialized;
   String get distinctId => _distinctId;
@@ -59,11 +62,14 @@ class PostHogAnalyticsProvider implements AnalyticsService {
 
     try {
       unawaited(
-        _dio.post('/capture/', data: payload).then((response) {
-          debugPrint('🦔 [POSTHOG SENT]: $eventName (${response.statusCode})');
-        }).catchError((e) {
-          debugPrint('🔴 [POSTHOG POST ERROR]: $e');
-        }),
+        _dio
+            .post('/capture/', data: payload)
+            .then((response) {
+              debugPrint('🦔 [POSTHOG SENT]: $eventName (${response.statusCode})');
+            })
+            .catchError((e) {
+              debugPrint('🔴 [POSTHOG POST ERROR]: $e');
+            }),
       );
     } catch (e) {
       debugPrint('🔴 [POSTHOG DISPATCH FAILED]: $e');
@@ -78,7 +84,8 @@ class PostHogAnalyticsProvider implements AnalyticsService {
     Map<String, dynamic>? extraProperties,
   }) async {
     final exceptionProps = <String, dynamic>{
-      r'$exception_type': extraProperties?['error_type'] ?? error?.runtimeType.toString() ?? 'Error',
+      r'$exception_type':
+          extraProperties?['error_type'] ?? error?.runtimeType.toString() ?? 'Error',
       r'$exception_message': error?.toString() ?? errorName,
       r'$exception_personURL': host,
       'error_name': errorName,

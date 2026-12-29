@@ -15,12 +15,7 @@ class SimpleAuthUser implements AuthUser {
   @override
   final bool isAnonymous;
 
-  const SimpleAuthUser({
-    required this.uid,
-    this.email,
-    this.displayName,
-    this.isAnonymous = false,
-  });
+  const SimpleAuthUser({required this.uid, this.email, this.displayName, this.isAnonymous = false});
 }
 
 abstract class AuthRepository {

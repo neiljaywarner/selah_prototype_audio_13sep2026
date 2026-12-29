@@ -25,18 +25,27 @@ void main() {
             .toList();
 
         final v4 = list.firstWhere((v) => v.verse == 4);
-        expect(v4.startMs, equals(expected.expectedStartMs),
-            reason: '$tr 1 Cor 13:4 startMs must match calibrated acoustic pause boundary');
-        expect(v4.text.startsWith(expected.firstWord), isTrue,
-            reason: '$tr 1 Cor 13:4 text must start with "${expected.firstWord}"');
+        expect(
+          v4.startMs,
+          equals(expected.expectedStartMs),
+          reason: '$tr 1 Cor 13:4 startMs must match calibrated acoustic pause boundary',
+        );
+        expect(
+          v4.text.startsWith(expected.firstWord),
+          isTrue,
+          reason: '$tr 1 Cor 13:4 text must start with "${expected.firstWord}"',
+        );
 
         // Verify PassageExcerpt.clipWindow produces exact boundary
         final excerpt = PassageExcerpt.forChapter('1CO', 13);
         expect(excerpt, isNotNull);
         final window = excerpt!.clipWindow(list);
         expect(window, isNotNull);
-        expect(window!.start.inMilliseconds, equals(expected.expectedStartMs),
-            reason: '$tr clip window must start precisely at verse 4 boundary');
+        expect(
+          window!.start.inMilliseconds,
+          equals(expected.expectedStartMs),
+          reason: '$tr clip window must start precisely at verse 4 boundary',
+        );
       }
     });
 
@@ -44,8 +53,16 @@ void main() {
       final dir = Directory('assets/timestamps');
       expect(dir.existsSync(), isTrue);
 
-      final files = dir.listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.json')).toList();
-      expect(files.length, equals(27), reason: 'Expected exactly 27 timestamp assets in repository');
+      final files = dir
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.json'))
+          .toList();
+      expect(
+        files.length,
+        equals(27),
+        reason: 'Expected exactly 27 timestamp assets in repository',
+      );
 
       int totalVerses = 0;
       for (final file in files) {
@@ -58,26 +75,44 @@ void main() {
           final vt = VerseTimestamp.fromJson(item as Map<String, dynamic>);
           expect(vt.verse, greaterThan(0));
           expect(vt.text.trim(), isNotEmpty);
-          expect(vt.startMs, lessThan(vt.endMs),
-              reason: 'In ${file.path} verse ${vt.verse}: startMs (${vt.startMs}) must be < endMs (${vt.endMs})');
-          expect(vt.startMs, greaterThanOrEqualTo(prevEndMs),
-              reason: 'In ${file.path} verse ${vt.verse}: startMs must be >= previous verse endMs ($prevEndMs)');
+          expect(
+            vt.startMs,
+            lessThan(vt.endMs),
+            reason:
+                'In ${file.path} verse ${vt.verse}: startMs (${vt.startMs}) must be < endMs (${vt.endMs})',
+          );
+          expect(
+            vt.startMs,
+            greaterThanOrEqualTo(prevEndMs),
+            reason:
+                'In ${file.path} verse ${vt.verse}: startMs must be >= previous verse endMs ($prevEndMs)',
+          );
 
           final wordCount = vt.text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
           final durationSec = (vt.endMs - vt.startMs) / 1000.0;
           final wps = wordCount / durationSec;
 
           // Natural human speech bounds: 0.8 WPS (48 WPM) to 4.8 WPS (288 WPM)
-          expect(wps, greaterThanOrEqualTo(0.8),
-              reason: 'In ${file.path} verse ${vt.verse}: abnormally slow ($wps WPS)');
-          expect(wps, lessThanOrEqualTo(5.5),
-              reason: 'In ${file.path} verse ${vt.verse}: abnormally fast ($wps WPS)');
+          expect(
+            wps,
+            greaterThanOrEqualTo(0.8),
+            reason: 'In ${file.path} verse ${vt.verse}: abnormally slow ($wps WPS)',
+          );
+          expect(
+            wps,
+            lessThanOrEqualTo(5.5),
+            reason: 'In ${file.path} verse ${vt.verse}: abnormally fast ($wps WPS)',
+          );
 
           prevEndMs = vt.endMs;
         }
       }
 
-      expect(totalVerses, equals(100), reason: 'Total audited verses across repository must be exactly 100');
+      expect(
+        totalVerses,
+        equals(100),
+        reason: 'Total audited verses across repository must be exactly 100',
+      );
     });
 
     test('Matthew 11:28-30 starts cleanly on "Come" without preceding narrative', () {
@@ -101,7 +136,8 @@ void main() {
     });
 
     test('Universal passage acoustic estimation creates valid clip window when precompiled assets are absent', () {
-      const sampleChapterText = '''1 The heavens declare the glory of God; the skies proclaim the work of his hands.
+      const sampleChapterText =
+          '''1 The heavens declare the glory of God; the skies proclaim the work of his hands.
 2 Day after day they pour forth speech; night after night they reveal knowledge.
 3 They have no speech, they use no words; no sound is heard from them.
 4 Yet their voice goes out into all the earth, their words to the ends of the world.''';

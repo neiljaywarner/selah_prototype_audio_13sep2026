@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../logging/app_logger.dart';
 import 'feature_voting_service.dart';
 
@@ -35,8 +36,7 @@ final featureVotingServiceProvider = Provider<FeatureVotingService>((ref) {
   return FeatureVotingService();
 });
 
-final featureVotingProvider =
-    NotifierProvider<FeatureVotingNotifier, FeatureVotingState>(
+final featureVotingProvider = NotifierProvider<FeatureVotingNotifier, FeatureVotingState>(
   FeatureVotingNotifier.new,
 );
 
@@ -63,11 +63,7 @@ class FeatureVotingNotifier extends Notifier<FeatureVotingState> {
         final hasVoted = votedIds.contains(f.id);
         return f.copyWith(hasVoted: hasVoted);
       }).toList();
-      state = state.copyWith(
-        features: merged,
-        isCuratorMode: isCurator,
-        isLoading: false,
-      );
+      state = state.copyWith(features: merged, isCuratorMode: isCurator, isLoading: false);
     } catch (e) {
       AppLogger.info('Feature voting loadNotice: $e');
       state = state.copyWith(isLoading: false);
@@ -124,10 +120,7 @@ class FeatureVotingNotifier extends Notifier<FeatureVotingState> {
     final bool newHasVoted = !item.hasVoted;
     final int newVotes = newHasVoted ? item.votes + 1 : (item.votes > 0 ? item.votes - 1 : 0);
 
-    final updatedItem = item.copyWith(
-      votes: newVotes,
-      hasVoted: newHasVoted,
-    );
+    final updatedItem = item.copyWith(votes: newVotes, hasVoted: newHasVoted);
 
     final updatedList = List<RoadmapFeatureItem>.from(currentFeatures);
     updatedList[index] = updatedItem;
@@ -163,16 +156,10 @@ class FeatureVotingNotifier extends Notifier<FeatureVotingState> {
     }
   }
 
-  Future<void> proposeFeature({
-    required String title,
-    required String description,
-  }) async {
+  Future<void> proposeFeature({required String title, required String description}) async {
     state = state.copyWith(isLoading: true);
     try {
-      final newItem = await _service.proposeFeature(
-        title: title,
-        description: description,
-      );
+      final newItem = await _service.proposeFeature(title: title, description: description);
 
       final currentList = List<RoadmapFeatureItem>.from(state.features);
       currentList.insert(0, newItem);

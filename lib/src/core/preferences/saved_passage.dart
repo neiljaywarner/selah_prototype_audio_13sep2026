@@ -29,10 +29,7 @@ class SavedPassage {
           final query = PassageQuery.canonicalize('${decoded['q'] ?? ''}');
           if (query.isEmpty) return null;
           final labelRaw = '${decoded['l'] ?? ''}'.trim();
-          return SavedPassage(
-            query: query,
-            label: labelRaw.isEmpty ? query : labelRaw,
-          );
+          return SavedPassage(query: query, label: labelRaw.isEmpty ? query : labelRaw);
         }
       } catch (_) {
         // Not JSON; treat the whole string as a legacy reference.
@@ -54,19 +51,14 @@ class PassageQuery {
   static String canonicalize(String raw) {
     var normalized = EsvPassagePolicy.normalizePassageQuery(raw);
     normalized = normalized.replaceAll(RegExp(r'\s+'), ' ').trim();
-    normalized = normalized.replaceAllMapped(
-      _spacedRange,
-      (m) => '${m[1]}-${m[2]}',
-    );
+    normalized = normalized.replaceAllMapped(_spacedRange, (m) => '${m[1]}-${m[2]}');
     return normalized;
   }
 
-  static bool isVerseOrRange(String canonical) =>
-      _verseOrRange.hasMatch(canonical);
+  static bool isVerseOrRange(String canonical) => _verseOrRange.hasMatch(canonical);
 
   static bool looksLikePassage(String canonical) =>
-      canonical.isNotEmpty &&
-      (isVerseOrRange(canonical) || _chapter.hasMatch(canonical));
+      canonical.isNotEmpty && (isVerseOrRange(canonical) || _chapter.hasMatch(canonical));
 }
 
 /// Reference the bookmark button should persist.
@@ -82,9 +74,7 @@ String resolvePassageToSave({
   if (PassageQuery.looksLikePassage(field)) return field;
 
   if (activeExcerpt != null) {
-    final fromExcerpt = PassageQuery.canonicalize(
-      activeExcerpt.toEsvPassageQuery(),
-    );
+    final fromExcerpt = PassageQuery.canonicalize(activeExcerpt.toEsvPassageQuery());
     if (fromExcerpt.isNotEmpty) return fromExcerpt;
   }
 
@@ -98,7 +88,5 @@ String resolvePassageToSave({
   if (title != null && title.trim().isNotEmpty) {
     return PassageQuery.canonicalize(title);
   }
-  return PassageQuery.canonicalize(
-    '${chapter.bookName} ${chapter.chapterNumber}',
-  );
+  return PassageQuery.canonicalize('${chapter.bookName} ${chapter.chapterNumber}');
 }

@@ -24,20 +24,31 @@ void main() {
     });
 
     test('BSB clip window starts at v4 (39.6s) and ends at v7 (72.5s)', () {
-      final window = PassageExcerpt.forChapter('1CO', 13)!.clipWindow(_load('assets/timestamps/BSB/1CO_13.json'));
+      final window = PassageExcerpt.forChapter(
+        '1CO',
+        13,
+      )!.clipWindow(_load('assets/timestamps/BSB/1CO_13.json'));
       expect(window, isNotNull);
       expect(window!.start, const Duration(milliseconds: 39600));
       expect(window.end, const Duration(milliseconds: 72500));
     });
 
     test('WEB clip window uses its own v7 end boundary', () {
-      final window = PassageExcerpt.forChapter('1CO', 13)!.clipWindow(_load('assets/timestamps/WEB/1CO_13.json'));
+      final window = PassageExcerpt.forChapter(
+        '1CO',
+        13,
+      )!.clipWindow(_load('assets/timestamps/WEB/1CO_13.json'));
       expect(window!.start, const Duration(milliseconds: 40900));
       expect(window.end, const Duration(milliseconds: 72150));
     });
 
     test('Ignores verses outside the excerpt range', () {
-      const excerpt = PassageExcerpt(bookCode: '1CO', chapterNumber: 13, startVerse: 4, endVerse: 7);
+      const excerpt = PassageExcerpt(
+        bookCode: '1CO',
+        chapterNumber: 13,
+        startVerse: 4,
+        endVerse: 7,
+      );
       final window = excerpt.clipWindow(const [
         VerseTimestamp(verse: 3, text: 'v3', startMs: 30000, endMs: 39600),
         VerseTimestamp(verse: 4, text: 'v4', startMs: 39600, endMs: 48700),

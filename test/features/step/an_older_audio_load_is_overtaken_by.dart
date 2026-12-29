@@ -5,12 +5,12 @@ import 'package:selah_prototype_audio_13sep2026/src/features/meditation/domain/c
 import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presentation/chapter_player_screen.dart';
 
 ChapterInfo _bundled(String bookCode, int chapterNumber) => ChapterInfo(
-      bookCode: bookCode,
-      bookName: bookCode,
-      chapterNumber: chapterNumber,
-      audioStreamUrl: 'assets/audio/BSB/${bookCode}_$chapterNumber.mp3',
-      textContent: '$bookCode $chapterNumber',
-    );
+  bookCode: bookCode,
+  bookName: bookCode,
+  chapterNumber: chapterNumber,
+  audioStreamUrl: 'assets/audio/BSB/${bookCode}_$chapterNumber.mp3',
+  textContent: '$bookCode $chapterNumber',
+);
 
 /// Usage: an older audio load is overtaken by {'1CO'} {13}
 Future<void> anOlderAudioLoadIsOvertakenBy(
@@ -18,9 +18,8 @@ Future<void> anOlderAudioLoadIsOvertakenBy(
   String bookCode,
   int chapterNumber,
 ) async {
-  final notifier = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  ).read(chapterPlayerProvider.notifier);
+  final notifier = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+      .read(chapterPlayerProvider.notifier);
   var handedOff = false;
   ChapterPlayerNotifier.debugOnAudioLoad = () async {
     if (handedOff) return;

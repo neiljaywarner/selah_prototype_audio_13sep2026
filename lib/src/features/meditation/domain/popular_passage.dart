@@ -1,33 +1,19 @@
-enum PopularTimeframe {
-  thisWeek,
-  thisMonth,
-  allTime,
-}
+enum PopularTimeframe { thisWeek, thisMonth, allTime }
 
-enum PopularSortBy {
-  byMeditators,
-  byLoops,
-}
+enum PopularSortBy { byMeditators, byLoops }
 
 class PopularPassageStats {
   final int meditators;
   final int loops;
 
-  const PopularPassageStats({
-    required this.meditators,
-    required this.loops,
-  });
+  const PopularPassageStats({required this.meditators, required this.loops});
 
-  Map<String, dynamic> toJson() => {
-        'meditators': meditators,
-        'loops': loops,
-      };
+  Map<String, dynamic> toJson() => {'meditators': meditators, 'loops': loops};
 
-  factory PopularPassageStats.fromJson(Map<String, dynamic> json) =>
-      PopularPassageStats(
-        meditators: (json['meditators'] as num?)?.toInt() ?? 0,
-        loops: (json['loops'] as num?)?.toInt() ?? 0,
-      );
+  factory PopularPassageStats.fromJson(Map<String, dynamic> json) => PopularPassageStats(
+    meditators: (json['meditators'] as num?)?.toInt() ?? 0,
+    loops: (json['loops'] as num?)?.toInt() ?? 0,
+  );
 }
 
 class PopularPassage {
@@ -55,19 +41,19 @@ class PopularPassage {
   int getLoops(PopularTimeframe tf) => stats[tf]?.loops ?? 0;
 
   Map<String, dynamic> toJson() => {
-        'reference': reference,
-        'title': title,
-        'bookCode': bookCode,
-        'chapterNumber': chapterNumber,
-        'startVerse': startVerse,
-        'endVerse': endVerse,
-        'theme': theme,
-        'stats': {
-          'thisWeek': stats[PopularTimeframe.thisWeek]?.toJson(),
-          'thisMonth': stats[PopularTimeframe.thisMonth]?.toJson(),
-          'allTime': stats[PopularTimeframe.allTime]?.toJson(),
-        },
-      };
+    'reference': reference,
+    'title': title,
+    'bookCode': bookCode,
+    'chapterNumber': chapterNumber,
+    'startVerse': startVerse,
+    'endVerse': endVerse,
+    'theme': theme,
+    'stats': {
+      'thisWeek': stats[PopularTimeframe.thisWeek]?.toJson(),
+      'thisMonth': stats[PopularTimeframe.thisMonth]?.toJson(),
+      'allTime': stats[PopularTimeframe.allTime]?.toJson(),
+    },
+  };
 
   factory PopularPassage.fromJson(Map<String, dynamic> json) {
     final rawStats = json['stats'] as Map<String, dynamic>? ?? {};

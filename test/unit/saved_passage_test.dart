@@ -69,60 +69,43 @@ void main() {
     expect(store.myPassages.map((p) => p.query), ['Psalm 23', '1 Cor 13:4-7']);
 
     await store.migrateLegacySavedChapters();
-    await store.saveMyPassage(
-      const SavedPassage(query: 'John 3:16', label: 'John 3:16'),
-    );
+    await store.saveMyPassage(const SavedPassage(query: 'John 3:16', label: 'John 3:16'));
     final queries = store.myPassages.map((p) => p.query).toList();
     expect(queries.first, 'John 3:16');
     expect(queries, contains('1 Cor 13:4-7'));
   });
 
-  test(
-    'a full list refuses another bookmark and keeps every saved range',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final store = UserPreferences(await SharedPreferences.getInstance());
-      for (var i = 1; i <= UserPreferences.myPassagesCap; i++) {
-        final saved = await store.saveMyPassage(
-          SavedPassage(query: 'John 3:$i', label: 'John 3:$i'),
-        );
-        expect(saved, SavePassageResult.saved);
-      }
-      final refused = await store.saveMyPassage(
-        const SavedPassage(query: '1 Cor 13:4-7', label: '1 Cor 13:4-7'),
-      );
-      expect(refused, SavePassageResult.full);
-      expect(store.myPassages.length, UserPreferences.myPassagesCap);
-      expect(
-        store.myPassages.map((p) => p.query),
-        isNot(contains('1 Cor 13:4-7')),
-      );
-    },
-  );
+  test('a full list refuses another bookmark and keeps every saved range', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = UserPreferences(await SharedPreferences.getInstance());
+    for (var i = 1; i <= UserPreferences.myPassagesCap; i++) {
+      final saved = await store.saveMyPassage(SavedPassage(query: 'John 3:$i', label: 'John 3:$i'));
+      expect(saved, SavePassageResult.saved);
+    }
+    final refused = await store.saveMyPassage(
+      const SavedPassage(query: '1 Cor 13:4-7', label: '1 Cor 13:4-7'),
+    );
+    expect(refused, SavePassageResult.full);
+    expect(store.myPassages.length, UserPreferences.myPassagesCap);
+    expect(store.myPassages.map((p) => p.query), isNot(contains('1 Cor 13:4-7')));
+  });
 
   test('recent plays do not evict a bookmark', () async {
     SharedPreferences.setMockInitialValues({});
     final store = UserPreferences(await SharedPreferences.getInstance());
-    await store.saveMyPassage(
-      const SavedPassage(query: '1 Cor 13:4-7', label: '1 Cor 13:4-7'),
-    );
+    await store.saveMyPassage(const SavedPassage(query: '1 Cor 13:4-7', label: '1 Cor 13:4-7'));
     for (var i = 1; i <= UserPreferences.recentPassagesCap + 3; i++) {
       await store.recordRecent('Psalm $i');
     }
     expect(store.recentPassages.length, UserPreferences.recentPassagesCap);
     expect(store.myPassages.single.query, '1 Cor 13:4-7');
-    expect(
-      store.lastPlayedQuery,
-      'Psalm ${UserPreferences.recentPassagesCap + 3}',
-    );
+    expect(store.lastPlayedQuery, 'Psalm ${UserPreferences.recentPassagesCap + 3}');
   });
 
   test('renaming changes the label and leaves the replay query', () async {
     SharedPreferences.setMockInitialValues({});
     final store = UserPreferences(await SharedPreferences.getInstance());
-    await store.saveMyPassage(
-      const SavedPassage(query: '1 Cor 13:4-7', label: '1 Cor 13:4-7'),
-    );
+    await store.saveMyPassage(const SavedPassage(query: '1 Cor 13:4-7', label: '1 Cor 13:4-7'));
     expect(await store.renameMyPassage('1 Cor 13:4-7', 'Love'), isTrue);
     expect(store.myPassages.single.query, '1 Cor 13:4-7');
     expect(store.myPassages.single.label, 'Love');

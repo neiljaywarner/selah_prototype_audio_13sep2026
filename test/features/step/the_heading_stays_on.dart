@@ -6,9 +6,8 @@ import 'package:selah_prototype_audio_13sep2026/src/features/meditation/presenta
 
 /// Usage: the heading stays on {'John 16:32-33'}
 Future<void> theHeadingStaysOn(WidgetTester tester, String reference) async {
-  final state = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  ).read(chapterPlayerProvider);
+  final state = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+      .read(chapterPlayerProvider);
   final parsed = PassageShareLink.tryParse(state.currentChapter.reference);
   expect(parsed?.canonical, reference, reason: 'heading was ${state.currentChapter.reference}');
 }

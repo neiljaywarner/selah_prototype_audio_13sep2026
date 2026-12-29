@@ -140,53 +140,59 @@ class _QuietRemoteConfig extends RemoteConfigNotifier {
 }
 
 void installPlaybackChannelMocks() {
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (call) async {
-    return '/tmp';
-  });
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (call) async {
-    if (call.method == 'speak') {
-      SharePassageWorld.ttsSpeakCalls++;
-    }
-    if (call.method == 'stop') {
-      final gate = SharePassageWorld.playbackStopGate;
-      if (gate != null && !gate.isCompleted) await gate.future;
-    }
-    return 1;
-  });
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(const MethodChannel('com.ryanheise.just_audio.methods'), (call) async {
-    if (call.method == 'init') {
-      final id = (call.arguments as Map?)?['id'] as String? ?? 'test-player';
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        MethodChannel('com.ryanheise.just_audio.methods.$id'),
-        (playerCall) async {
-          SharePassageWorld.narratorPlayerCalls.add(playerCall.method);
-          if (playerCall.method == 'load') {
-            SharePassageWorld.loadedNarratorSource = _narratorSourceFrom(playerCall.arguments);
-            _emitNarratorReady(id);
-            final duration = SharePassageWorld.narratorDurationMicros;
-            return {'duration': duration};
-          }
-          return <String, dynamic>{};
-        },
-      );
-      for (final channel in ['events', 'data']) {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('plugins.flutter.io/path_provider'),
+    (call) async {
+      return '/tmp';
+    },
+  );
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('flutter_tts'),
+    (call) async {
+      if (call.method == 'speak') {
+        SharePassageWorld.ttsSpeakCalls++;
+      }
+      if (call.method == 'stop') {
+        final gate = SharePassageWorld.playbackStopGate;
+        if (gate != null && !gate.isCompleted) await gate.future;
+      }
+      return 1;
+    },
+  );
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('com.ryanheise.just_audio.methods'),
+    (call) async {
+      if (call.method == 'init') {
+        final id = (call.arguments as Map?)?['id'] as String? ?? 'test-player';
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-          MethodChannel('com.ryanheise.just_audio.$channel.$id'),
-          (call) async {
-            if (call.method == 'listen') {
+          MethodChannel('com.ryanheise.just_audio.methods.$id'),
+          (playerCall) async {
+            SharePassageWorld.narratorPlayerCalls.add(playerCall.method);
+            if (playerCall.method == 'load') {
+              SharePassageWorld.loadedNarratorSource = _narratorSourceFrom(playerCall.arguments);
               _emitNarratorReady(id);
+              final duration = SharePassageWorld.narratorDurationMicros;
+              return {'duration': duration};
             }
-            return null;
+            return <String, dynamic>{};
           },
         );
+        for (final channel in ['events', 'data']) {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(MethodChannel('com.ryanheise.just_audio.$channel.$id'), (
+                call,
+              ) async {
+                if (call.method == 'listen') {
+                  _emitNarratorReady(id);
+                }
+                return null;
+              });
+        }
+        return {'id': id};
       }
-      return {'id': id};
-    }
-    return <String, dynamic>{};
-  });
+      return <String, dynamic>{};
+    },
+  );
 }
 
 void _emitNarratorReady(String id) {
@@ -262,10 +268,7 @@ Future<void> pumpSharePassageApp(WidgetTester tester) async {
   if (forced == 'ESV') {
     overrides.add(
       esvApiClientProvider.overrideWithValue(
-        EsvApiClient(
-          apiKey: 'test-esv-key',
-          dio: Dio()..httpClientAdapter = _ScriptedEsvAdapter(),
-        ),
+        EsvApiClient(apiKey: 'test-esv-key', dio: Dio()..httpClientAdapter = _ScriptedEsvAdapter()),
       ),
     );
   }
@@ -327,8 +330,16 @@ class _ScriptedPublicDomainAdapter implements HttpClientAdapter {
     final payload = {
       'chapter': {
         'content': [
-          {'type': 'verse', 'number': 32, 'content': [web ? _web32 : _bsb32]},
-          {'type': 'verse', 'number': 33, 'content': [web ? _web33 : _bsb33]},
+          {
+            'type': 'verse',
+            'number': 32,
+            'content': [web ? _web32 : _bsb32],
+          },
+          {
+            'type': 'verse',
+            'number': 33,
+            'content': [web ? _web33 : _bsb33],
+          },
         ],
       },
     };

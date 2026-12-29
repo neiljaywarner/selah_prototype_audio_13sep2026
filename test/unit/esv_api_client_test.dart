@@ -30,9 +30,7 @@ void main() {
   });
 
   test('a range over the per-minute cap is not exploded into calls', () {
-    expect(EsvApiClient.expandToSingleVerses('1 Cor 13:1-61'), [
-      '1 Cor 13:1-61',
-    ]);
+    expect(EsvApiClient.expandToSingleVerses('1 Cor 13:1-61'), ['1 Cor 13:1-61']);
   });
 
   test('joined reference keeps the start and the last verse number', () {
@@ -87,15 +85,18 @@ void main() {
     expect(adapter.queries, isEmpty, reason: 'Web must not trigger CORS-blocked audio XHR');
   });
 
-  test('resolvePassageAudioUrl on Native falls back to directHwAudioUrl if redirect header missing', () async {
-    final adapter = _ScriptedEsvAdapter();
-    final dio = Dio(BaseOptions(baseUrl: 'https://api.esv.org/v3'));
-    dio.httpClientAdapter = adapter;
-    final client = EsvApiClient(dio: dio, apiKey: 'test-key');
+  test(
+    'resolvePassageAudioUrl on Native falls back to directHwAudioUrl if redirect header missing',
+    () async {
+      final adapter = _ScriptedEsvAdapter();
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.esv.org/v3'));
+      dio.httpClientAdapter = adapter;
+      final client = EsvApiClient(dio: dio, apiKey: 'test-key');
 
-    final url = await client.resolvePassageAudioUrl('1 Peter 5:7–9', isWeb: false);
-    expect(url, 'https://audio.esv.org/hw/1%20Peter%205%3A7-9.mp3');
-  });
+      final url = await client.resolvePassageAudioUrl('1 Peter 5:7–9', isWeb: false);
+      expect(url, 'https://audio.esv.org/hw/1%20Peter%205%3A7-9.mp3');
+    },
+  );
 
   test('1 Cor 13:4-7 performs one HTTP call per verse', () async {
     final adapter = _ScriptedEsvAdapter();
@@ -105,12 +106,7 @@ void main() {
 
     final verses = await client.fetchVerseByVerse('1 Cor 13:4-7');
 
-    expect(adapter.queries, [
-      '1 Cor 13:4',
-      '1 Cor 13:5',
-      '1 Cor 13:6',
-      '1 Cor 13:7',
-    ]);
+    expect(adapter.queries, ['1 Cor 13:4', '1 Cor 13:5', '1 Cor 13:6', '1 Cor 13:7']);
     expect(adapter.authorizations, everyElement('Token test-key'));
     expect(verses.map((verse) => verse.text).toList(), [
       'Love is patient.',

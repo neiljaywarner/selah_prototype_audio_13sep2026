@@ -48,36 +48,42 @@ void main() {
       expect(mock2.loggedEvents, contains('play_chapter'));
     });
 
-    test('Broadcasts structured error events with chapter and translation params to all providers', () async {
-      final aptabaseMock = MockAnalyticsProvider();
-      final firebaseMock = MockAnalyticsProvider();
-      final posthogMock = MockAnalyticsProvider();
+    test(
+      'Broadcasts structured error events with chapter and translation params to all providers',
+      () async {
+        final aptabaseMock = MockAnalyticsProvider();
+        final firebaseMock = MockAnalyticsProvider();
+        final posthogMock = MockAnalyticsProvider();
 
-      final wrapper = AnalyticsWrapper([aptabaseMock, firebaseMock, posthogMock]);
-      await wrapper.init();
+        final wrapper = AnalyticsWrapper([aptabaseMock, firebaseMock, posthogMock]);
+        await wrapper.init();
 
-      await wrapper.logError(
-        'API.Bible narrator fetch failed for JHN.1',
-        error: Exception('Network timeout'),
-        stackTrace: StackTrace.current,
-        extraProperties: {
-          'book_code': 'JHN',
-          'chapter': 1,
-          'translation': 'BSB',
-          'audio_mode': 'narrator',
-          'http_status': 503,
-        },
-      );
+        await wrapper.logError(
+          'API.Bible narrator fetch failed for JHN.1',
+          error: Exception('Network timeout'),
+          stackTrace: StackTrace.current,
+          extraProperties: {
+            'book_code': 'JHN',
+            'chapter': 1,
+            'translation': 'BSB',
+            'audio_mode': 'narrator',
+            'http_status': 503,
+          },
+        );
 
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+        await Future<void>.delayed(const Duration(milliseconds: 10));
 
-      for (final provider in [aptabaseMock, firebaseMock, posthogMock]) {
-        expect(provider.loggedEvents, contains('error:API.Bible narrator fetch failed for JHN.1'));
-        expect(provider.loggedErrorPayloads.first['book_code'], 'JHN');
-        expect(provider.loggedErrorPayloads.first['chapter'], 1);
-        expect(provider.loggedErrorPayloads.first['translation'], 'BSB');
-        expect(provider.loggedErrorPayloads.first['http_status'], 503);
-      }
-    });
+        for (final provider in [aptabaseMock, firebaseMock, posthogMock]) {
+          expect(
+            provider.loggedEvents,
+            contains('error:API.Bible narrator fetch failed for JHN.1'),
+          );
+          expect(provider.loggedErrorPayloads.first['book_code'], 'JHN');
+          expect(provider.loggedErrorPayloads.first['chapter'], 1);
+          expect(provider.loggedErrorPayloads.first['translation'], 'BSB');
+          expect(provider.loggedErrorPayloads.first['http_status'], 503);
+        }
+      },
+    );
   });
 }

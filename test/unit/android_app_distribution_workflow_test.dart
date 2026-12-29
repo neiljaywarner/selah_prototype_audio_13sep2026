@@ -18,12 +18,8 @@ void main() {
     final workflow = workflowFile.readAsStringSync();
     final preview = File(previewPath).readAsStringSync();
 
-    final workflowFlutter = RegExp(
-      r"flutter-version:\s*'([^']+)'",
-    ).firstMatch(workflow)?.group(1);
-    final previewFlutter = RegExp(
-      r"flutter-version:\s*'([^']+)'",
-    ).firstMatch(preview)?.group(1);
+    final workflowFlutter = RegExp(r"flutter-version:\s*'([^']+)'").firstMatch(workflow)?.group(1);
+    final previewFlutter = RegExp(r"flutter-version:\s*'([^']+)'").firstMatch(preview)?.group(1);
     expect(workflowFlutter, previewFlutter);
     expect(workflowFlutter, '3.47.x');
 
@@ -35,10 +31,7 @@ void main() {
     expect(workflow, contains("java-version: '17'"));
     expect(workflow, contains('flutter build apk --release'));
     expect(workflow, contains('app.selahword.audio'));
-    expect(
-      workflow,
-      contains('1:228765786696:android:b477acdfcb898d30382e7d'),
-    );
+    expect(workflow, contains('1:228765786696:android:b477acdfcb898d30382e7d'));
     expect(workflow, contains('core-testers'));
     expect(workflow, contains('selahwordapp'));
     expect(workflow, contains('scripts/android_distribution_preflight.sh'));
@@ -97,14 +90,11 @@ void main() {
     expect(gradle, contains('rootProject.file("key.properties")'));
     expect(
       gradle,
-      contains(
-        'keystorePropertiesFile.reader(Charsets.UTF_8).use { keystoreProperties.load(it) }',
-      ),
+      contains('keystorePropertiesFile.reader(Charsets.UTF_8).use { keystoreProperties.load(it) }'),
     );
     expect(
-      RegExp(
-        r'signingConfig\s*=\s*if\s*\(\s*keystorePropertiesFile\.exists\(\)\s*\)',
-      ).hasMatch(gradle),
+      RegExp(r'signingConfig\s*=\s*if\s*\(\s*keystorePropertiesFile\.exists\(\)\s*\)')
+          .hasMatch(gradle),
       isTrue,
       reason: gradle,
     );
@@ -114,9 +104,11 @@ void main() {
 
   test('preflight lists missing secret names and hides values that are set', () {
     const canary = 'CANARY-KEYSTORE-VALUE-9f3a';
-    final result = _run('bash', ['scripts/android_distribution_preflight.sh'], {
-      'ANDROID_KEYSTORE_BASE64': canary,
-    });
+    final result = _run(
+      'bash',
+      ['scripts/android_distribution_preflight.sh'],
+      {'ANDROID_KEYSTORE_BASE64': canary},
+    );
     expect(result.exitCode, isNot(0));
     final output = '${result.stdout}${result.stderr}';
     expect(output, contains('- ANDROID_KEYSTORE_PASSWORD:'));
@@ -130,13 +122,17 @@ void main() {
 
   test('preflight passes when required secrets are set and prints no values', () {
     const canary = 'CANARY-DO-NOT-LEAK-9f3a';
-    final result = _run('bash', ['scripts/android_distribution_preflight.sh'], {
-      'ANDROID_KEYSTORE_BASE64': canary,
-      'ANDROID_KEYSTORE_PASSWORD': canary,
-      'ANDROID_KEY_PASSWORD': canary,
-      'ANDROID_KEY_ALIAS': 'androiddebugkey',
-      'FIREBASE_SERVICE_ACCOUNT_SELAHWORDAPP': '{"client_email":"$canary"}',
-    });
+    final result = _run(
+      'bash',
+      ['scripts/android_distribution_preflight.sh'],
+      {
+        'ANDROID_KEYSTORE_BASE64': canary,
+        'ANDROID_KEYSTORE_PASSWORD': canary,
+        'ANDROID_KEY_PASSWORD': canary,
+        'ANDROID_KEY_ALIAS': 'androiddebugkey',
+        'FIREBASE_SERVICE_ACCOUNT_SELAHWORDAPP': '{"client_email":"$canary"}',
+      },
+    );
     expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
     final output = '${result.stdout}${result.stderr}';
     expect(output, isNot(contains(canary)));
@@ -144,47 +140,51 @@ void main() {
   });
 
   test('release notes use the commit subject without executing it', () {
-    final result = _run('bash', ['scripts/compose_android_release_notes.sh'], {
-      'APP_VERSION': '0.4.1+53',
-      'COMMIT_SUBJECT': r'Keep ranges (#267) $(echo LEAKED) %s',
-      'COMMIT_BODY': '',
-      'COMMIT_SHA': 'abc123def',
-    });
+    final result = _run(
+      'bash',
+      ['scripts/compose_android_release_notes.sh'],
+      {
+        'APP_VERSION': '0.4.1+53',
+        'COMMIT_SUBJECT': r'Keep ranges (#267) $(echo LEAKED) %s',
+        'COMMIT_BODY': '',
+        'COMMIT_SHA': 'abc123def',
+      },
+    );
     expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
     expect(result.stdout, contains('Selah Scripture Audio Meditation v0.4.1+53'));
-    expect(
-      result.stdout,
-      contains(r'Keep ranges (#267) $(echo LEAKED) %s'),
-    );
+    expect(result.stdout, contains(r'Keep ranges (#267) $(echo LEAKED) %s'));
     expect(result.stdout, contains('Commit: abc123def'));
     expect(result.stdout, isNot(contains('LEAKED\n')));
   });
 
   test('merge commits prefer the pull request title in the commit body', () {
-    final result = _run('bash', ['scripts/compose_android_release_notes.sh'], {
-      'APP_VERSION': '0.4.1+53',
-      'COMMIT_SUBJECT':
-          'Merge pull request #267 from neiljaywarner/cursor/ranges',
-      'COMMIT_BODY':
-          'Keep exact verse ranges in My passages (#267)\n\nMore detail.',
-      'COMMIT_SHA': 'abc123def',
-    });
-    expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
-    expect(
-      result.stdout,
-      contains('Keep exact verse ranges in My passages (#267)'),
+    final result = _run(
+      'bash',
+      ['scripts/compose_android_release_notes.sh'],
+      {
+        'APP_VERSION': '0.4.1+53',
+        'COMMIT_SUBJECT': 'Merge pull request #267 from neiljaywarner/cursor/ranges',
+        'COMMIT_BODY': 'Keep exact verse ranges in My passages (#267)\n\nMore detail.',
+        'COMMIT_SHA': 'abc123def',
+      },
     );
+    expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
+    expect(result.stdout, contains('Keep exact verse ranges in My passages (#267)'));
     expect(result.stdout, isNot(contains('Merge pull request #267')));
   });
 
   test('manual release notes replace the commit title', () {
-    final result = _run('bash', ['scripts/compose_android_release_notes.sh'], {
-      'APP_VERSION': '0.4.1+53',
-      'COMMIT_SUBJECT': 'chore: unrelated',
-      'COMMIT_BODY': '',
-      'COMMIT_SHA': 'abc123def',
-      'NOTES_OVERRIDE': 'Manual smoke for core testers',
-    });
+    final result = _run(
+      'bash',
+      ['scripts/compose_android_release_notes.sh'],
+      {
+        'APP_VERSION': '0.4.1+53',
+        'COMMIT_SUBJECT': 'chore: unrelated',
+        'COMMIT_BODY': '',
+        'COMMIT_SHA': 'abc123def',
+        'NOTES_OVERRIDE': 'Manual smoke for core testers',
+      },
+    );
     expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
     expect(result.stdout, contains('Manual smoke for core testers'));
     expect(result.stdout, isNot(contains('chore: unrelated')));
@@ -200,11 +200,7 @@ Signer #1 certificate SHA-256 digest: 8613095f66790e0cea7edac3ca62d347ebf510a655
 Certificate fingerprints:
 	 SHA256: 86:13:09:5F:66:79:0E:0C:EA:7E:DA:C3:CA:62:D3:47:EB:F5:10:A6:55:3D:66:A1:2E:6F:D9:5A:E1:64:9E:F2
 ''');
-    expect(
-      colonForm.exitCode,
-      0,
-      reason: '${colonForm.stdout}${colonForm.stderr}',
-    );
+    expect(colonForm.exitCode, 0, reason: '${colonForm.stdout}${colonForm.stderr}');
   });
 
   test('a certificate that misses assetlinks fails closed', () {
@@ -229,28 +225,29 @@ Signer #1 certificate SHA-256 digest: 00112233445566778899aabbccddeeff0011223344
     final keystoreBytes = utf8.encode('keystore-bytes-v1');
     const password = 'p#ass word=!';
     final encoded = base64Encode(keystoreBytes);
-    final result = _run('python3', [
-      'scripts/write_android_signing_files.py',
-      '--properties-file',
-      '${dir.path}/key.properties',
-      '--keystore-file',
-      '${dir.path}/ci-release.keystore',
-      '--store-file-property',
-      'ci-release.keystore',
-    ], {
-      'ANDROID_KEYSTORE_BASE64': encoded,
-      'ANDROID_KEYSTORE_PASSWORD': password,
-      'ANDROID_KEY_PASSWORD': password,
-      'ANDROID_KEY_ALIAS': 'androiddebugkey',
-    });
+    final result = _run(
+      'python3',
+      [
+        'scripts/write_android_signing_files.py',
+        '--properties-file',
+        '${dir.path}/key.properties',
+        '--keystore-file',
+        '${dir.path}/ci-release.keystore',
+        '--store-file-property',
+        'ci-release.keystore',
+      ],
+      {
+        'ANDROID_KEYSTORE_BASE64': encoded,
+        'ANDROID_KEYSTORE_PASSWORD': password,
+        'ANDROID_KEY_PASSWORD': password,
+        'ANDROID_KEY_ALIAS': 'androiddebugkey',
+      },
+    );
     expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
     final output = '${result.stdout}${result.stderr}';
     expect(output, isNot(contains(password)));
     expect(output, isNot(contains(encoded)));
-    expect(
-      File('${dir.path}/ci-release.keystore').readAsBytesSync(),
-      keystoreBytes,
-    );
+    expect(File('${dir.path}/ci-release.keystore').readAsBytesSync(), keystoreBytes);
     final properties = File('${dir.path}/key.properties').readAsStringSync();
     expect(properties, contains('storeFile=ci-release.keystore'));
     expect(properties, contains('keyAlias=androiddebugkey'));
@@ -267,20 +264,24 @@ Signer #1 certificate SHA-256 digest: 00112233445566778899aabbccddeeff0011223344
     const alias = 'méditation';
     final encoded = base64Encode(utf8.encode('keystore-bytes-v2'));
     final propertiesPath = '${dir.path}/key.properties';
-    final result = _run('python3', [
-      'scripts/write_android_signing_files.py',
-      '--properties-file',
-      propertiesPath,
-      '--keystore-file',
-      '${dir.path}/ci-release.keystore',
-      '--store-file-property',
-      'ci-release.keystore',
-    ], {
-      'ANDROID_KEYSTORE_BASE64': encoded,
-      'ANDROID_KEYSTORE_PASSWORD': storePassword,
-      'ANDROID_KEY_PASSWORD': keyPassword,
-      'ANDROID_KEY_ALIAS': alias,
-    });
+    final result = _run(
+      'python3',
+      [
+        'scripts/write_android_signing_files.py',
+        '--properties-file',
+        propertiesPath,
+        '--keystore-file',
+        '${dir.path}/ci-release.keystore',
+        '--store-file-property',
+        'ci-release.keystore',
+      ],
+      {
+        'ANDROID_KEYSTORE_BASE64': encoded,
+        'ANDROID_KEYSTORE_PASSWORD': storePassword,
+        'ANDROID_KEY_PASSWORD': keyPassword,
+        'ANDROID_KEY_ALIAS': alias,
+      },
+    );
     expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
     final output = '${result.stdout}${result.stderr}';
     expect(output, isNot(contains('secret')));
@@ -330,20 +331,24 @@ public class LoadProps {
     final dir = Directory.systemTemp.createTempSync('selah-sign-bad');
     addTearDown(() => dir.deleteSync(recursive: true));
     const garbage = '!!!not-base64-CANARY!!!';
-    final result = _run('python3', [
-      'scripts/write_android_signing_files.py',
-      '--properties-file',
-      '${dir.path}/key.properties',
-      '--keystore-file',
-      '${dir.path}/ci-release.keystore',
-      '--store-file-property',
-      'ci-release.keystore',
-    ], {
-      'ANDROID_KEYSTORE_BASE64': garbage,
-      'ANDROID_KEYSTORE_PASSWORD': 'store-secret',
-      'ANDROID_KEY_PASSWORD': 'key-secret',
-      'ANDROID_KEY_ALIAS': 'androiddebugkey',
-    });
+    final result = _run(
+      'python3',
+      [
+        'scripts/write_android_signing_files.py',
+        '--properties-file',
+        '${dir.path}/key.properties',
+        '--keystore-file',
+        '${dir.path}/ci-release.keystore',
+        '--store-file-property',
+        'ci-release.keystore',
+      ],
+      {
+        'ANDROID_KEYSTORE_BASE64': garbage,
+        'ANDROID_KEYSTORE_PASSWORD': 'store-secret',
+        'ANDROID_KEY_PASSWORD': 'key-secret',
+        'ANDROID_KEY_ALIAS': 'androiddebugkey',
+      },
+    );
     expect(result.exitCode, isNot(0));
     final output = '${result.stdout}${result.stderr}';
     expect(output, contains('ANDROID_KEYSTORE_BASE64'));
@@ -358,25 +363,24 @@ public class LoadProps {
     final outputPath = '${dir.path}/defines.json';
     const bible = 'BIBLE-CANARY';
     const other = 'OTHER-CANARY';
-    final result = _run('python3', [
-      'scripts/write_dart_defines.py',
-      '--output',
-      outputPath,
-    ], {
-      'API_BIBLE_KEY': bible,
-      'APTABASE_KEY': '',
-      'POSTHOG_KEY': '',
-      'ESV_API_KEY': '',
-      'OTHER_SECRET': other,
-    });
+    final result = _run(
+      'python3',
+      ['scripts/write_dart_defines.py', '--output', outputPath],
+      {
+        'API_BIBLE_KEY': bible,
+        'APTABASE_KEY': '',
+        'POSTHOG_KEY': '',
+        'ESV_API_KEY': '',
+        'OTHER_SECRET': other,
+      },
+    );
     expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
     final output = '${result.stdout}${result.stderr}';
     expect(output, contains('API_BIBLE_KEY'));
     expect(output, contains('value hidden'));
     expect(output, isNot(contains(bible)));
     expect(output, isNot(contains(other)));
-    final defines =
-        jsonDecode(File(outputPath).readAsStringSync()) as Map<String, dynamic>;
+    final defines = jsonDecode(File(outputPath).readAsStringSync()) as Map<String, dynamic>;
     expect(defines, {'API_BIBLE_KEY': bible});
     expect(_mode(File(outputPath)) & 0x077, 0);
   });
@@ -387,13 +391,17 @@ public class LoadProps {
     final outputPath = '${dir.path}/sa.json';
     const canary = 'CANARY-PRIVATE-KEY-VALUE';
     final json = '{"private_key":"$canary","client_email":"sa@example.iam.gserviceaccount.com"}';
-    final result = _run('python3', [
-      'scripts/write_secret_file.py',
-      '--env',
-      'FIREBASE_SERVICE_ACCOUNT_SELAHWORDAPP',
-      '--output',
-      outputPath,
-    ], {'FIREBASE_SERVICE_ACCOUNT_SELAHWORDAPP': json});
+    final result = _run(
+      'python3',
+      [
+        'scripts/write_secret_file.py',
+        '--env',
+        'FIREBASE_SERVICE_ACCOUNT_SELAHWORDAPP',
+        '--output',
+        outputPath,
+      ],
+      {'FIREBASE_SERVICE_ACCOUNT_SELAHWORDAPP': json},
+    );
     expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
     expect('${result.stdout}${result.stderr}', isNot(contains(canary)));
     expect(File(outputPath).readAsStringSync(), json);
@@ -414,17 +422,17 @@ ProcessResult _certResult(String text) {
   ], {});
 }
 
-ProcessResult _run(
-  String executable,
-  List<String> arguments,
-  Map<String, String> extra,
-) {
-  return Process.runSync(executable, arguments, environment: {
-    'PATH': Platform.environment['PATH'] ?? '',
-    'HOME': Platform.environment['HOME'] ?? '',
-    'LANG': Platform.environment['LANG'] ?? 'C.UTF-8',
-    ...extra,
-  });
+ProcessResult _run(String executable, List<String> arguments, Map<String, String> extra) {
+  return Process.runSync(
+    executable,
+    arguments,
+    environment: {
+      'PATH': Platform.environment['PATH'] ?? '',
+      'HOME': Platform.environment['HOME'] ?? '',
+      'LANG': Platform.environment['LANG'] ?? 'C.UTF-8',
+      ...extra,
+    },
+  );
 }
 
 int _mode(File file) => file.statSync().mode;

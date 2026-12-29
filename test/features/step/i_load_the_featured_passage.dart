@@ -9,9 +9,8 @@ Future<void> iLoadTheFeaturedPassage(WidgetTester tester, String label) async {
   final chapter = kFeaturedChapters.firstWhere(
     (item) => (item.displayTitle ?? item.reference).contains(label),
   );
-  final notifier = ProviderScope.containerOf(
-    tester.element(find.byType(ChapterPlayerScreen)),
-  ).read(chapterPlayerProvider.notifier);
+  final notifier = ProviderScope.containerOf(tester.element(find.byType(ChapterPlayerScreen)))
+      .read(chapterPlayerProvider.notifier);
   final pending = notifier.loadChapter(chapter);
   pending.ignore();
   await tester.pump();

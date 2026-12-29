@@ -7,12 +7,12 @@ import 'step/the_loaded_timestamps_start_at_verse.dart';
 
 void main() {
   group('A stale audio load stays quiet', () {
-    testWidgets('An older audio load does not ask to read the newer chapter',
-        (tester) async {
+    testWidgets('An older audio load does not ask to read the newer chapter', (tester) async {
       await iOpenTheShareLinkInWhileSignedOut(
-          tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
-          'BSB');
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
+        'BSB',
+      );
       await anOlderAudioLoadIsOvertakenBy(tester, '1CO', 13);
       await iAmNotAskedToReadAloud(tester);
       await theLoadedTimestampsStartAtVerse(tester, 4);

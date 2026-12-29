@@ -21,16 +21,9 @@ void main() {
     test('cover every book and the 31102-verse canon', () {
       expect(kProtestantVerseCounts, hasLength(BibleCanon.books.length));
       for (final book in BibleCanon.books) {
-        expect(
-          kProtestantVerseCounts[book.code],
-          greaterThan(0),
-          reason: book.code,
-        );
+        expect(kProtestantVerseCounts[book.code], greaterThan(0), reason: book.code);
       }
-      final total = kProtestantVerseCounts.values.fold<int>(
-        0,
-        (sum, count) => sum + count,
-      );
+      final total = kProtestantVerseCounts.values.fold<int>(0, (sum, count) => sum + count);
       expect(total, 31102);
       expect(kProtestantVerseCounts['2JN'], 13);
       expect(kProtestantVerseCounts['3JN'], 14);
@@ -39,63 +32,51 @@ void main() {
   });
 
   group('Share message happy path', () {
-    test(
-      'ESV share includes the loaded words, reference, mark, notice, and link',
-      () {
-        final payload = PassageShareLink.tryPayload(
-          reference: 'John 16:32-33',
-          translation: BibleTranslation.esv,
-          verseText: '$_fixture (ESV)',
-          attribution: BibleTranslation.esv.shortAttribution,
-        );
+    test('ESV share includes the loaded words, reference, mark, notice, and link', () {
+      final payload = PassageShareLink.tryPayload(
+        reference: 'John 16:32-33',
+        translation: BibleTranslation.esv,
+        verseText: '$_fixture (ESV)',
+        attribution: BibleTranslation.esv.shortAttribution,
+      );
 
-        expect(payload, isNotNull);
-        expect(payload!.includesVerseText, isTrue);
-        expect(payload.reference, 'John 16:32-33');
-        expect(payload.url, 'https://selahword.web.app/?ref=John+16:32-33');
-        expect(
-          payload.message,
-          'Listen to John 16:32-33 in Selah\n'
-          '\n'
-          '$_fixture\n'
-          '(ESV)\n'
-          '\n'
-          '${payload.url}\n'
-          '\n'
-          '$kEsvCopyrightNotice',
-        );
-        expect(payload.message, isNot(contains('$_fixture (ESV)')));
-        expect(payload.url, isNot(contains(_fixture)));
-        expect(payload.message, isNot(contains('test-esv-key')));
-        expect(payload.message, isNot(contains('Authorization')));
-      },
-    );
+      expect(payload, isNotNull);
+      expect(payload!.includesVerseText, isTrue);
+      expect(payload.reference, 'John 16:32-33');
+      expect(payload.url, 'https://selahword.web.app/?ref=John+16:32-33');
+      expect(
+        payload.message,
+        'Listen to John 16:32-33 in Selah\n'
+        '\n'
+        '$_fixture\n'
+        '(ESV)\n'
+        '\n'
+        '${payload.url}\n'
+        '\n'
+        '$kEsvCopyrightNotice',
+      );
+      expect(payload.message, isNot(contains('$_fixture (ESV)')));
+      expect(payload.url, isNot(contains(_fixture)));
+      expect(payload.message, isNot(contains('test-esv-key')));
+      expect(payload.message, isNot(contains('Authorization')));
+    });
 
-    test(
-      'BSB share uses the public-domain credit and not the Crossway notice',
-      () {
-        final payload = PassageShareLink.tryPayload(
-          reference: '1 Cor 13:4-7',
-          translation: BibleTranslation.bsb,
-          verseText: _fixture,
-          attribution: BibleTranslation.bsb.shortAttribution,
-        );
+    test('BSB share uses the public-domain credit and not the Crossway notice', () {
+      final payload = PassageShareLink.tryPayload(
+        reference: '1 Cor 13:4-7',
+        translation: BibleTranslation.bsb,
+        verseText: _fixture,
+        attribution: BibleTranslation.bsb.shortAttribution,
+      );
 
-        expect(payload!.includesVerseText, isTrue);
-        expect(payload.message, contains(_fixture));
-        expect(payload.message, contains('(BSB)'));
-        expect(
-          payload.message,
-          contains('Public Domain · Narrator: Barry Hays'),
-        );
-        expect(
-          payload.message,
-          contains('https://selahword.web.app/?ref=1+Cor+13:4-7'),
-        );
-        expect(payload.message, isNot(contains('Crossway')));
-        expect(payload.message, isNot(contains(kEsvCopyrightNotice)));
-      },
-    );
+      expect(payload!.includesVerseText, isTrue);
+      expect(payload.message, contains(_fixture));
+      expect(payload.message, contains('(BSB)'));
+      expect(payload.message, contains('Public Domain · Narrator: Barry Hays'));
+      expect(payload.message, contains('https://selahword.web.app/?ref=1+Cor+13:4-7'));
+      expect(payload.message, isNot(contains('Crossway')));
+      expect(payload.message, isNot(contains(kEsvCopyrightNotice)));
+    });
 
     test('WEB share is marked WEB with its own credit', () {
       final payload = PassageShareLink.tryPayload(
@@ -168,35 +149,32 @@ void main() {
       expect(payload.message, contains('John 3:16'));
     });
 
-    test(
-      'BSB keeps a whole short book and truncates only an oversized quote',
-      () {
-        final wholeBook = PassageShareLink.tryPayload(
-          reference: '2 John 1:1-13',
-          translation: BibleTranslation.bsb,
-          verseText: _fixture,
-          attribution: BibleTranslation.bsb.shortAttribution,
-        );
-        final long = '${'alpha ' * 400}$_tail';
-        final truncated = PassageShareLink.tryPayload(
-          reference: 'Psalm 119:1-20',
-          translation: BibleTranslation.bsb,
-          verseText: long,
-          attribution: BibleTranslation.bsb.shortAttribution,
-        );
+    test('BSB keeps a whole short book and truncates only an oversized quote', () {
+      final wholeBook = PassageShareLink.tryPayload(
+        reference: '2 John 1:1-13',
+        translation: BibleTranslation.bsb,
+        verseText: _fixture,
+        attribution: BibleTranslation.bsb.shortAttribution,
+      );
+      final long = '${'alpha ' * 400}$_tail';
+      final truncated = PassageShareLink.tryPayload(
+        reference: 'Psalm 119:1-20',
+        translation: BibleTranslation.bsb,
+        verseText: long,
+        attribution: BibleTranslation.bsb.shortAttribution,
+      );
 
-        expect(wholeBook!.includesVerseText, isTrue);
-        expect(wholeBook.message, contains(_fixture));
-        expect(wholeBook.message, contains('(BSB)'));
-        expect(wholeBook.message, isNot(contains('Crossway')));
-        expect(truncated!.includesVerseText, isTrue);
-        expect(truncated.message, contains('…'));
-        expect(truncated.message, contains('(BSB)'));
-        expect(truncated.message, isNot(contains(_tail)));
-        expect(truncated.message, contains(truncated.url));
-        expect(truncated.url, isNot(contains('alpha')));
-      },
-    );
+      expect(wholeBook!.includesVerseText, isTrue);
+      expect(wholeBook.message, contains(_fixture));
+      expect(wholeBook.message, contains('(BSB)'));
+      expect(wholeBook.message, isNot(contains('Crossway')));
+      expect(truncated!.includesVerseText, isTrue);
+      expect(truncated.message, contains('…'));
+      expect(truncated.message, contains('(BSB)'));
+      expect(truncated.message, isNot(contains(_tail)));
+      expect(truncated.message, contains(truncated.url));
+      expect(truncated.url, isNot(contains('alpha')));
+    });
 
     test('a 501-verse quotation is over the Crossway request cap', () {
       expect(
@@ -208,64 +186,47 @@ void main() {
         isFalse,
       );
       expect(
-        PassageShareMessage.esvRangeMayBeQuoted(
-          verseSpan: 6,
-          bookVerses: 13,
-          bookChapters: 1,
-        ),
+        PassageShareMessage.esvRangeMayBeQuoted(verseSpan: 6, bookVerses: 13, bookChapters: 1),
         isTrue,
       );
       expect(
-        PassageShareMessage.esvRangeMayBeQuoted(
-          verseSpan: null,
-          bookVerses: 21,
-          bookChapters: 1,
-        ),
+        PassageShareMessage.esvRangeMayBeQuoted(verseSpan: null, bookVerses: 21, bookChapters: 1),
         isFalse,
       );
     });
   });
 
   group('Share message when the words are unavailable', () {
-    test(
-      'null, blank, and player placeholders share the reference and link',
-      () {
-        const reference = 'John 3:16';
-        const url = 'https://selahword.web.app/?ref=John+3:16';
-        final placeholders = <String?>[
-          null,
-          '',
-          '   ',
-          'Press play to listen to John 3:16.',
-          'This link does not open a passage. Search for another reference, or ask for a new link.',
-          'John Chapter 3.\n\n"In the beginning was the Word, and the Word was with God, and the Word was God."',
-        ];
+    test('null, blank, and player placeholders share the reference and link', () {
+      const reference = 'John 3:16';
+      const url = 'https://selahword.web.app/?ref=John+3:16';
+      final placeholders = <String?>[
+        null,
+        '',
+        '   ',
+        'Press play to listen to John 3:16.',
+        'This link does not open a passage. Search for another reference, or ask for a new link.',
+        'John Chapter 3.\n\n"In the beginning was the Word, and the Word was with God, and the Word was God."',
+      ];
 
-        for (final verseText in placeholders) {
-          final payload = PassageShareLink.tryPayload(
-            reference: reference,
-            translation: BibleTranslation.esv,
-            verseText: verseText,
-            attribution: BibleTranslation.esv.shortAttribution,
-          );
-          expect(payload, isNotNull, reason: '$verseText');
-          expect(payload!.includesVerseText, isFalse, reason: '$verseText');
-          expect(payload.url, url);
-          expect(payload.message, contains('Listen to John 3:16 in Selah'));
-          expect(payload.message, contains(url));
-          expect(
-            payload.message,
-            contains(BibleTranslation.esv.shortAttribution),
-          );
-          expect(payload.message, isNot(contains('Press play')));
-          expect(
-            payload.message,
-            isNot(contains('In the beginning was the Word')),
-          );
-          expect(payload.message, isNot(contains(_fixture)));
-        }
-      },
-    );
+      for (final verseText in placeholders) {
+        final payload = PassageShareLink.tryPayload(
+          reference: reference,
+          translation: BibleTranslation.esv,
+          verseText: verseText,
+          attribution: BibleTranslation.esv.shortAttribution,
+        );
+        expect(payload, isNotNull, reason: '$verseText');
+        expect(payload!.includesVerseText, isFalse, reason: '$verseText');
+        expect(payload.url, url);
+        expect(payload.message, contains('Listen to John 3:16 in Selah'));
+        expect(payload.message, contains(url));
+        expect(payload.message, contains(BibleTranslation.esv.shortAttribution));
+        expect(payload.message, isNot(contains('Press play')));
+        expect(payload.message, isNot(contains('In the beginning was the Word')));
+        expect(payload.message, isNot(contains(_fixture)));
+      }
+    });
 
     test('NIV never pastes verse text', () {
       final payload = PassageShareLink.tryPayload(
@@ -385,67 +346,63 @@ void main() {
 
     setUp(() {
       platform = _CapturingSharePlatform();
-      launcher = PlatformPassageShareLauncher(
-        sharePlus: SharePlus.custom(platform),
-      );
+      launcher = PlatformPassageShareLauncher(sharePlus: SharePlus.custom(platform));
       copied = null;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-            if (call.method == 'Clipboard.setData') {
-              final args = call.arguments;
-              if (args is Map && args['text'] is String) {
-                copied = args['text'] as String;
-              }
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            final args = call.arguments;
+            if (args is Map && args['text'] is String) {
+              copied = args['text'] as String;
             }
-            return null;
-          });
+          }
+          return null;
+        },
+      );
     });
 
     tearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, null);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      );
     });
 
-    test(
-      'happy path hands the quotation to the sheet and copies only the link',
-      () async {
-        final payload = PassageShareLink.tryPayload(
-          reference: 'John 16:32-33',
-          translation: BibleTranslation.esv,
-          verseText: _fixture,
-          attribution: BibleTranslation.esv.shortAttribution,
-        )!;
+    test('happy path hands the quotation to the sheet and copies only the link', () async {
+      final payload = PassageShareLink.tryPayload(
+        reference: 'John 16:32-33',
+        translation: BibleTranslation.esv,
+        verseText: _fixture,
+        attribution: BibleTranslation.esv.shortAttribution,
+      )!;
 
-        await launcher.share(payload);
+      await launcher.share(payload);
 
-        expect(platform.last?.text, payload.message);
-        expect(platform.last!.text, contains(_fixture));
-        expect(platform.last!.text, contains('(ESV)'));
-        expect(platform.last!.text, contains(kEsvCopyrightNotice));
-        expect(platform.last!.subject, 'Selah · John 16:32-33');
-        expect(copied, payload.url);
-        expect(copied, isNot(contains(_fixture)));
-      },
-    );
+      expect(platform.last?.text, payload.message);
+      expect(platform.last!.text, contains(_fixture));
+      expect(platform.last!.text, contains('(ESV)'));
+      expect(platform.last!.text, contains(kEsvCopyrightNotice));
+      expect(platform.last!.subject, 'Selah · John 16:32-33');
+      expect(copied, payload.url);
+      expect(copied, isNot(contains(_fixture)));
+    });
 
-    test(
-      'long ESV range hands over the reference and link without the body',
-      () async {
-        final payload = PassageShareLink.tryPayload(
-          reference: '2 John 1:1-13',
-          translation: BibleTranslation.esv,
-          verseText: _fixture,
-          attribution: BibleTranslation.esv.shortAttribution,
-        )!;
+    test('long ESV range hands over the reference and link without the body', () async {
+      final payload = PassageShareLink.tryPayload(
+        reference: '2 John 1:1-13',
+        translation: BibleTranslation.esv,
+        verseText: _fixture,
+        attribution: BibleTranslation.esv.shortAttribution,
+      )!;
 
-        await launcher.share(payload);
+      await launcher.share(payload);
 
-        expect(platform.last?.text, payload.message);
-        expect(platform.last!.text, isNot(contains(_fixture)));
-        expect(platform.last!.text, contains(payload.url));
-        expect(copied, payload.url);
-      },
-    );
+      expect(platform.last?.text, payload.message);
+      expect(platform.last!.text, isNot(contains(_fixture)));
+      expect(platform.last!.text, contains(payload.url));
+      expect(copied, payload.url);
+    });
 
     test('missing words hand over the reference and link', () async {
       final payload = PassageShareLink.tryPayload(

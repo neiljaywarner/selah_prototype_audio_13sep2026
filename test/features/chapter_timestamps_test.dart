@@ -10,9 +10,10 @@ void main() {
   group('Chapter timestamps stay with the current load', () {
     testWidgets('An older chapter load keeps the newer timestamps', (tester) async {
       await iOpenTheShareLinkInWhileSignedOut(
-          tester,
-          'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
-          'BSB');
+        tester,
+        'https://neiljaywarner.github.io/selah_prototype_audio_13sep2026/?ref=John+16:32-33',
+        'BSB',
+      );
       await theNextTimestampLoadIsHeld(tester);
       await iLoadTheBundledChapter(tester, 'PSA', 62);
       await iLoadTheBundledChapter(tester, '1CO', 13);

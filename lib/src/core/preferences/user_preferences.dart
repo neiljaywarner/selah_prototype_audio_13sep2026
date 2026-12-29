@@ -11,9 +11,7 @@ import 'saved_passage.dart';
 /// Backed by localStorage on web (PWA), NSUserDefaults on iOS and
 /// SharedPreferences on Android.
 final sharedPreferencesProvider = Provider<SharedPreferences>(
-  (ref) => throw UnimplementedError(
-    'sharedPreferencesProvider must be overridden in main()',
-  ),
+  (ref) => throw UnimplementedError('sharedPreferencesProvider must be overridden in main()'),
 );
 
 /// Typed wrapper so preference keys live in one place.
@@ -74,16 +72,13 @@ class UserPreferences {
   }
 
   /// LIFO queue of manually added/saved chapters
-  List<String> get savedChapters =>
-      _prefs?.getStringList(savedChaptersKey) ?? const [];
+  List<String> get savedChapters => _prefs?.getStringList(savedChaptersKey) ?? const [];
 
   /// Add a chapter to the front of the LIFO queue (capped at 10 items)
   Future<void> saveChapter(String ref) async {
     final prefs = _prefs;
     if (prefs == null) return;
-    final list = List<String>.from(
-      prefs.getStringList(savedChaptersKey) ?? const [],
-    );
+    final list = List<String>.from(prefs.getStringList(savedChaptersKey) ?? const []);
     list.remove(ref);
     list.insert(0, ref);
     if (list.length > 10) list.removeLast();
@@ -93,9 +88,7 @@ class UserPreferences {
   Future<void> removeSavedChapter(String ref) async {
     final prefs = _prefs;
     if (prefs == null) return;
-    final list = List<String>.from(
-      prefs.getStringList(savedChaptersKey) ?? const [],
-    );
+    final list = List<String>.from(prefs.getStringList(savedChaptersKey) ?? const []);
     list.remove(ref);
     await prefs.setStringList(savedChaptersKey, list);
   }
@@ -110,12 +103,10 @@ class UserPreferences {
 
   /// Durable "My passages". Falls back to the legacy recents list until
   /// [migrateLegacySavedChapters] has copied them.
-  List<SavedPassage> get myPassages =>
-      _readPassages(myPassagesKey, includeLegacy: true);
+  List<SavedPassage> get myPassages => _readPassages(myPassagesKey, includeLegacy: true);
 
   /// Auto history, newest first. Playing something cannot evict a bookmark.
-  List<SavedPassage> get recentPassages =>
-      _readPassages(recentPassagesKey, includeLegacy: false);
+  List<SavedPassage> get recentPassages => _readPassages(recentPassagesKey, includeLegacy: false);
 
   List<SavedPassage> _readPassages(String key, {required bool includeLegacy}) {
     final prefs = _prefs;
@@ -159,9 +150,7 @@ class UserPreferences {
   Future<void> migrateLegacySavedChapters() async {
     final prefs = _prefs;
     if (prefs == null || prefs.containsKey(myPassagesKey)) return;
-    final legacy = _decodeList(
-      prefs.getStringList(savedChaptersKey) ?? const [],
-    );
+    final legacy = _decodeList(prefs.getStringList(savedChaptersKey) ?? const []);
     await _writePassages(myPassagesKey, legacy);
   }
 
@@ -173,9 +162,7 @@ class UserPreferences {
     if (query.isEmpty) return SavePassageResult.unavailable;
     final label = passage.label.trim().isEmpty ? query : passage.label.trim();
     final list = List<SavedPassage>.from(myPassages);
-    final index = list.indexWhere(
-      (p) => p.query.toLowerCase() == query.toLowerCase(),
-    );
+    final index = list.indexWhere((p) => p.query.toLowerCase() == query.toLowerCase());
     if (index >= 0) {
       final existing = list.removeAt(index);
       list.insert(0, existing);
@@ -201,9 +188,7 @@ class UserPreferences {
     if (label.isEmpty) return false;
     final canonical = PassageQuery.canonicalize(query);
     final list = List<SavedPassage>.from(myPassages);
-    final index = list.indexWhere(
-      (p) => p.query.toLowerCase() == canonical.toLowerCase(),
-    );
+    final index = list.indexWhere((p) => p.query.toLowerCase() == canonical.toLowerCase());
     if (index < 0) return false;
     list[index] = SavedPassage(query: list[index].query, label: label);
     return _writePassages(myPassagesKey, list);
@@ -246,8 +231,7 @@ class UserPreferences {
     await _writePassages(recentPassagesKey, list);
   }
 
-  static const experimentalApiBibleNarratorKey =
-      'selah.experimental_api_bible_narrator';
+  static const experimentalApiBibleNarratorKey = 'selah.experimental_api_bible_narrator';
 
   bool get experimentalApiBibleNarrator =>
       _prefs?.getBool(experimentalApiBibleNarratorKey) ?? false;
@@ -255,11 +239,9 @@ class UserPreferences {
   Future<void> setExperimentalApiBibleNarrator(bool value) async =>
       _prefs?.setBool(experimentalApiBibleNarratorKey, value);
 
-  static const showWorkInProgressFeaturesKey =
-      'selah.show_work_in_progress_features';
+  static const showWorkInProgressFeaturesKey = 'selah.show_work_in_progress_features';
 
-  bool get showWorkInProgressFeatures =>
-      _prefs?.getBool(showWorkInProgressFeaturesKey) ?? false;
+  bool get showWorkInProgressFeatures => _prefs?.getBool(showWorkInProgressFeaturesKey) ?? false;
 
   Future<void> setShowWorkInProgressFeatures(bool value) async =>
       _prefs?.setBool(showWorkInProgressFeaturesKey, value);
@@ -283,16 +265,8 @@ class UserPreferences {
 enum CatalogTier {
   curated12('Curated 12', 'Core foundation (12 passages)', '🌿'),
   biblical40('Biblical 40', 'Wilderness & Peace cohort (40 passages)', '📜'),
-  softLaunch77(
-    'The 77 Cohort',
-    'Beta Meditators dedicated cohort (77 passages)',
-    '🕊️',
-  ),
-  allPassages(
-    'All 66 Books',
-    'Full Scripture library & arbitrary passages',
-    '📖',
-  );
+  softLaunch77('The 77 Cohort', 'Beta Meditators dedicated cohort (77 passages)', '🕊️'),
+  allPassages('All 66 Books', 'Full Scripture library & arbitrary passages', '📖');
 
   const CatalogTier(this.label, this.description, this.emoji);
   final String label;
@@ -320,16 +294,13 @@ class WorkInProgressFeaturesNotifier extends Notifier<bool> {
 
   Future<void> setEnabled(bool enabled) async {
     state = enabled;
-    await ref
-        .read(userPreferencesProvider)
-        .setShowWorkInProgressFeatures(enabled);
+    await ref.read(userPreferencesProvider).setShowWorkInProgressFeatures(enabled);
   }
 }
 
-final workInProgressFeaturesProvider =
-    NotifierProvider<WorkInProgressFeaturesNotifier, bool>(
-      WorkInProgressFeaturesNotifier.new,
-    );
+final workInProgressFeaturesProvider = NotifierProvider<WorkInProgressFeaturesNotifier, bool>(
+  WorkInProgressFeaturesNotifier.new,
+);
 
 class CatalogTierNotifier extends Notifier<CatalogTier> {
   @override

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import 'analytics_service.dart';
 import 'web_gtag_helper.dart';
 
@@ -80,7 +81,8 @@ class FirebaseAnalyticsProvider implements AnalyticsService {
         'is_pwa': isPwaRunning,
         'is_webapk': isWebApkRunning,
         'error_name': errorName,
-        'error_type': extraProperties?['error_type'] ?? error?.runtimeType.toString() ?? 'UnknownError',
+        'error_type':
+            extraProperties?['error_type'] ?? error?.runtimeType.toString() ?? 'UnknownError',
         'error_message': error?.toString() ?? errorName,
         'fatal': isFatal,
         ...?extraProperties,

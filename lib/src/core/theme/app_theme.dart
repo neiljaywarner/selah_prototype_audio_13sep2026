@@ -12,11 +12,7 @@ class AppTheme {
     return ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: background,
-      colorScheme: const ColorScheme.dark(
-        primary: primary,
-        secondary: secondary,
-        surface: surface,
-      ),
+      colorScheme: const ColorScheme.dark(primary: primary, secondary: secondary, surface: surface),
       textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
       useMaterial3: true,
     );
