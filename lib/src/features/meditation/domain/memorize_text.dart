@@ -1,6 +1,8 @@
 /// Visual recall levels for Memorize-first practice.
 enum MemorizeRevealLevel { full, firstLetters, hidden }
 
+final _translationTagPattern = RegExp(r'^\([A-Z0-9]{2,6}\)$');
+
 /// Masks scripture for silent recall while leaving spaces and punctuation.
 String maskScriptureForMemorize(String text, MemorizeRevealLevel level) {
   if (text.isEmpty || level == MemorizeRevealLevel.full) return text;
@@ -17,6 +19,17 @@ String maskScriptureForMemorize(String text, MemorizeRevealLevel level) {
 
   for (var i = 0; i < chars.length; i++) {
     final char = chars[i];
+    if (char == '(' && word.isEmpty) {
+      final closeIndex = chars.indexOf(')', i + 1);
+      if (closeIndex != -1) {
+        final candidate = chars.sublist(i, closeIndex + 1).join();
+        if (_translationTagPattern.hasMatch(candidate)) {
+          buffer.write(candidate);
+          i = closeIndex;
+          continue;
+        }
+      }
+    }
     if (_isWordChar(char)) {
       word.write(char);
       continue;
