@@ -21,7 +21,7 @@ void main() {
     final workflowFlutter = RegExp(r"flutter-version:\s*'([^']+)'").firstMatch(workflow)?.group(1);
     final previewFlutter = RegExp(r"flutter-version:\s*'([^']+)'").firstMatch(preview)?.group(1);
     expect(workflowFlutter, previewFlutter);
-    expect(workflowFlutter, '3.47.x');
+    expect(workflowFlutter, '3.50.x');
 
     expect(workflow, contains('workflow_dispatch:'));
     expect(workflow, contains('release_notes:'));
