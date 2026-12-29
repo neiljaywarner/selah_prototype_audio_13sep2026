@@ -49,6 +49,7 @@ dependencies:
   device_info_plus: ^13.3.0
   package_info_plus: ^10.2.2
   share_plus: ^13.3.1
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:
@@ -149,5 +150,5 @@ flutter:
   #       - asset: fonts/TrajanPro_Bold.ttf
   #         weight: 700
   #
-  # For details regarding fonts from package dependencies,
+  # For details regarding fonts from package dependencies, see
   # see https://flutter.dev/to/font-from-package

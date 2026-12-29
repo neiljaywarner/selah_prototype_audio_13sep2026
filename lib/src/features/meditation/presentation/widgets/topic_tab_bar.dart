@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../domain/chapter_info.dart';
 import '../../domain/scripture_topic.dart';
