@@ -31,8 +31,8 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          # Match pubspec SDK ^3.13.3 (3.24.x ships Dart 3.5.x and fails pub get).
-          flutter-version: '3.47.x'
+          # Match local Flutter 3.50.x (Dart 3.14) and Android Gradle 9.5 / AGP 9.3.1.
+          flutter-version: '3.50.x'
           channel: 'stable'
           cache: true
 
