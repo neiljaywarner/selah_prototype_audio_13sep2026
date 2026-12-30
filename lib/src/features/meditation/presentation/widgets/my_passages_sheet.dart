@@ -40,10 +40,26 @@ class MyPassagesSheet extends StatelessWidget {
                 ),
               ),
             ),
-            const Text(
-              'My Passages',
-              key: Key('my_passages_sheet'),
-              style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'My Passages',
+                    key: Key('my_passages_sheet'),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: const Key('close_my_passages_sheet'),
+                  tooltip: 'Close My Passages',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                ),
+              ],
             ),
             const SizedBox(height: 6),
             const Text(
@@ -52,12 +68,25 @@ class MyPassagesSheet extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             if (passages.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Text(
-                  'No saved passages yet. Bookmark the passage you are hearing, then share it from here.',
-                  key: Key('my_passages_empty'),
-                  style: TextStyle(color: Colors.white70, fontSize: 14),
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F0E26),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white12),
+                ),
+                child: const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.bookmark_border_rounded, color: Color(0xFFFBBF24), size: 28),
+                    SizedBox(height: 10),
+                    Text(
+                      'No saved passages yet. Bookmark the passage you are hearing, then share it from here.',
+                      key: Key('my_passages_empty'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white70, fontSize: 14, height: 1.4),
+                    ),
+                  ],
                 ),
               )
             else
