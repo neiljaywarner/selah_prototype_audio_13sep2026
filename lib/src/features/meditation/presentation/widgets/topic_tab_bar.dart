@@ -85,6 +85,7 @@ class _TopicSelectorChip extends StatelessWidget {
       selected: isSelected,
       label: topic.title,
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -137,6 +138,7 @@ class _TopicChapterChip extends StatelessWidget {
       selected: isCurrent,
       label: chapter.reference,
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: Colors.transparent,
         child: InkWell(

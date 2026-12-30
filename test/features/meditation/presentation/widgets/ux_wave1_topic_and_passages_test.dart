@@ -1,4 +1,4 @@
-import 'dart:ui' show Tristate;
+import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +14,8 @@ void main() {
     try {
       final topic = kDefaultMeditationTopics.first;
       final chapter = topic.chapters.first;
+      var topicTaps = 0;
+      var chapterTaps = 0;
 
       await tester.pumpWidget(
         MaterialApp(
@@ -28,8 +30,8 @@ void main() {
                 child: TopicTabBar(
                   topics: kDefaultMeditationTopics,
                   selectedTopic: topic,
-                  onTopicSelected: (_) {},
-                  onChapterSelected: (_) {},
+                  onTopicSelected: (_) => topicTaps++,
+                  onChapterSelected: (_) => chapterTaps++,
                   activeReference: chapter.reference,
                 ),
               ),
@@ -49,6 +51,12 @@ void main() {
       final chapterNode = tester.getSemantics(find.text(chapter.reference));
       expect(chapterNode.flagsCollection.isButton, isTrue);
       expect(chapterNode.flagsCollection.isSelected, Tristate.isTrue);
+
+      tester.semantics.performAction(find.semantics.byLabel(topic.title), SemanticsAction.tap);
+      tester.semantics.performAction(find.semantics.byLabel(chapter.reference), SemanticsAction.tap);
+      await tester.pump();
+      expect(topicTaps, 1);
+      expect(chapterTaps, 1);
     } finally {
       semantics.dispose();
     }
